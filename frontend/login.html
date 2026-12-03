@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/forms.css" />
     <link rel="stylesheet" href="css/responsive.css" />
-    
+
     <style>
       body {
         display: flex;
@@ -124,6 +124,18 @@
       .credential-helper strong {
         color: var(--text-main);
       }
+      .alert-warning-fg {
+        background-color: rgba(234, 179, 8, 0.12);
+        color: #b45309;
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-md);
+        font-size: 0.85rem;
+        margin-bottom: 1.25rem;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid rgba(234, 179, 8, 0.3);
+      }
     </style>
   </head>
   <body>
@@ -134,6 +146,10 @@
       </div>
 
       <div class="card-freshguard">
+        <div class="alert-warning-fg" id="session-expired-alert">
+          <i class="fa-solid fa-clock"></i>
+          <span>Your session expired or requires sign-in. Please log in to continue.</span>
+        </div>
         <div class="alert-error" id="login-error-alert">
           <i class="fa-solid fa-circle-xmark"></i>
           <span id="login-error-msg">Incorrect credentials.</span>
@@ -151,43 +167,13 @@
           </div>
 
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; font-size: 0.85rem;">
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-muted);">
-              <input type="checkbox" style="accent-color: var(--primary);" id="remember-me-checkbox" />
-              Remember me
-            </label>
-            <a href="#" style="color: var(--secondary); font-weight: 500;" onclick="alert('This demo allows logging in with the helper credentials below. In case of lost password, please contact the platform administrator.')">Forgot password?</a>
+            <span style="color: var(--text-muted); font-size: 0.8rem;">HttpOnly Session Cookie Protected</span>
           </div>
 
-          <button type="submit" class="btn-fg btn-fg-primary" style="width: 100%; height: 42px;">
+          <button type="submit" id="login-submit-btn" class="btn-fg btn-fg-primary" style="width: 100%; height: 42px;">
             Sign In <i class="fa-solid fa-right-to-bracket"></i>
           </button>
         </form>
-
-        <div class="social-divider">Or continue with</div>
-
-        <button type="button" class="btn-fg btn-fg-secondary" style="width: 100%; border-color: #d1d5db; height: 42px;" onclick="simulateGoogleLogin()">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google Logo" style="width: 18px; height: 18px; margin-right: 8px;" />
-          Google Workspace
-        </button>
-
-        <!-- Prepopulated Helper accounts -->
-        <div class="credential-helper">
-          <h4>Demo Accounts (Click to Fill)</h4>
-          <ul>
-            <li onclick="fillCreds('admin@freshguard.com', 'admin123')">
-              <strong>Admin:</strong><br>admin@freshguard.com
-            </li>
-            <li onclick="fillCreds('manager@freshguard.com', 'manager123')">
-              <strong>Manager:</strong><br>manager@freshguard.com
-            </li>
-            <li onclick="fillCreds('warehouse@freshguard.com', 'warehouse123')">
-              <strong>Warehouse:</strong><br>warehouse@freshguard.com
-            </li>
-            <li onclick="fillCreds('consumer@freshguard.com', 'consumer123')">
-              <strong>Consumer:</strong><br>consumer@freshguard.com
-            </li>
-          </ul>
-        </div>
       </div>
 
       <div class="login-footer">
@@ -200,36 +186,31 @@
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script>
-      // Fill credentials utility
-      function fillCreds(email, password) {
-        document.getElementById('email-field').value = email;
-        document.getElementById('password-field').value = password;
-        document.getElementById('login-error-alert').style.display = 'none';
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('expired') === '1') {
+        document.getElementById('session-expired-alert').style.display = 'flex';
       }
 
-      // Handle submission
       document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('email-field').value;
         const password = document.getElementById('password-field').value;
         const errorAlert = document.getElementById('login-error-alert');
         const errorMsg = document.getElementById('login-error-msg');
+        const submitBtn = document.getElementById('login-submit-btn');
 
         try {
           errorAlert.style.display = 'none';
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Signing in...';
           await Auth.login(email, password);
         } catch (err) {
           errorMsg.textContent = err.message;
           errorAlert.style.display = 'flex';
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = 'Sign In <i class="fa-solid fa-right-to-bracket"></i>';
         }
       });
-
-      // Google Sign-In Simulation
-      function simulateGoogleLogin() {
-        // Log in as manager for Google simulation
-        fillCreds('manager@freshguard.com', 'manager123');
-        document.getElementById('login-form').dispatchEvent(new Event('submit'));
-      }
     </script>
   </body>
 </html>

@@ -1,46 +1,62 @@
-from pathlib import Path
-import torch
 import numpy as np
 from PIL import Image
-
-from sam2.build_sam import build_sam2
-from sam2.sam2_image_predictor import SAM2ImagePredictor
-
+from pathlib import Path
 
 class FruitSegmenter:
+    def __init__(self, checkpoint=None, config=None):
+        base_dir = Path(__file__).resolve().parent.parent
+        self.checkpoint = checkpoint or (base_dir / "weights" / "sam2.1_hiera_small.pt")
+        self.sam_model = None
 
-    def __init__(self):
+        try:
+            from ultralytics import SAM
+            if Path(self.checkpoint).exists():
+                try:
+                    self.sam_model = SAM(str(self.checkpoint))
+                    print("FruitSegmenter initialized with custom SAM model:", self.checkpoint)
+                except Exception:
+                    self.sam_model = SAM("sam2.1_s.pt")
+                    print("FruitSegmenter initialized with Ultralytics SAM2 small model")
+            else:
+                self.sam_model = SAM("sam2.1_s.pt")
+                print("FruitSegmenter initialized with Ultralytics SAM2 small model")
+        except Exception as e:
+            print("FruitSegmenter SAM load warning:", e)
 
-        BASE_DIR = Path(__file__).resolve().parent.parent
+    def segment(self, image_path: str, bbox: list = None):
+        """
+        Segment the fruit image given a bounding box [x1, y1, x2, y2].
+        Returns (image_np, mask_binary_bool).
+        """
+        with Image.open(image_path) as img:
+            img_rgb = img.convert("RGB")
+            img_np = np.array(img_rgb)
 
-        checkpoint = BASE_DIR / "weights" / "sam2.1_hiera_small.pt"
-        config = (
-            BASE_DIR.parent
-            / "sam2-main"
-            / "configs"
-            / "sam2.1_hiera_s.yaml"
-        )
+        h, w, _ = img_np.shape
 
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        if bbox is None:
+            bbox = [0, 0, w, h]
 
-        model = build_sam2(
-            str(config),
-            str(checkpoint),
-            device=device
-        )
+        mask = None
+        if self.sam_model is not None:
+            try:
+                results = self.sam_model.predict(source=image_path, bboxes=[bbox], verbose=False)
+                if results and results[0].masks is not None:
+                    mask_data = results[0].masks.data[0].cpu().numpy()
+                    if mask_data.shape != (h, w):
+                        mask_img = Image.fromarray((mask_data * 255).astype(np.uint8))
+                        mask_img = mask_img.resize((w, h), Image.NEAREST)
+                        mask = np.array(mask_img) > 127
+                    else:
+                        mask = mask_data > 0.5
+            except Exception as e:
+                print("SAM segmentation predict exception, using bounding box mask fallback:", e)
 
-        self.predictor = SAM2ImagePredictor(model)
-        print(f"Using device: {device}")
+        if mask is None:
+            mask = np.zeros((h, w), dtype=bool)
+            x1, y1, x2, y2 = map(int, bbox)
+            x1, y1 = max(0, x1), max(0, y1)
+            x2, y2 = min(w, x2), min(h, y2)
+            mask[y1:y2, x1:x2] = True
 
-    def segment(self, image_path, bbox):
-
-        image = np.array(Image.open(image_path).convert("RGB"))
-
-        self.predictor.set_image(image)
-
-        masks, scores, _ = self.predictor.predict(
-            box=np.array(bbox),
-            multimask_output=False
-        )
-
-        return image, masks[0]
+        return img_np, mask

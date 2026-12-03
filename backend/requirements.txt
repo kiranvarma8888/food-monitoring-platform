@@ -5,7 +5,13 @@ pillow
 python-multipart
 sqlalchemy
 psycopg[binary]
+psycopg2-binary
+opencv-python
 catboost
 joblib
 pandas
 python-dotenv
+argon2-cffi
+pyjwt
+httpx
+requests

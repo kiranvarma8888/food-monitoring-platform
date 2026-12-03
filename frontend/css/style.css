@@ -5,19 +5,19 @@
   --primary: #00f2fe; /* Cyber Cyan */
   --primary-glow: rgba(0, 242, 254, 0.3);
   --primary-hover: #4facfe;
-  
+
   --secondary: #a18cd1; /* Lavender Dream */
   --secondary-glow: rgba(161, 140, 209, 0.2);
-  
+
   --fresh: #10b981; /* Neon Emerald */
   --fresh-glow: rgba(16, 185, 129, 0.25);
-  
+
   --warning: #f59e0b; /* Bright Amber */
   --warning-glow: rgba(245, 158, 11, 0.25);
-  
+
   --near-spoilage: #f97316; /* Electric Orange */
   --near-spoilage-glow: rgba(249, 115, 22, 0.25);
-  
+
   --spoiled: #ff0844; /* Neon Crimson */
   --spoiled-glow: rgba(255, 8, 68, 0.25);
 
@@ -32,7 +32,7 @@
   --border-color: rgba(255, 255, 255, 0.4);
   --border-glow: rgba(0, 0, 0, 0.03);
   --shadow-card: 0 8px 32px 0 rgba(31, 38, 135, 0.04);
-  
+
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;

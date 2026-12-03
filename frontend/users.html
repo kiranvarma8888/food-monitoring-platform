@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="css/dashboard.css" />
     <link rel="stylesheet" href="css/forms.css" />
     <link rel="stylesheet" href="css/responsive.css" />
-    
+
     <style>
       .badge-status.active-usr {
         background-color: rgba(16, 185, 129, 0.1);
@@ -21,7 +21,7 @@
         background-color: rgba(239, 68, 68, 0.1);
         color: var(--spoiled);
       }
-      
+
       .modal-fg {
         position: fixed;
         top: 0;
@@ -141,7 +141,7 @@
         <div class="modal-body-fg">
           <form id="user-modal-form">
             <input type="hidden" id="modal-user-id">
-            
+
             <div class="form-group-fg">
               <label for="modal-user-name">Full Name</label>
               <input type="text" id="modal-user-name" class="input-fg" required placeholder="e.g. David Miller">
@@ -150,6 +150,11 @@
             <div class="form-group-fg">
               <label for="modal-user-email">Email Address</label>
               <input type="email" id="modal-user-email" class="input-fg" required placeholder="email@freshguard.com">
+            </div>
+
+            <div class="form-group-fg" id="modal-password-group">
+              <label for="modal-user-password">Initial Password (min 8 chars)</label>
+              <input type="password" id="modal-user-password" class="input-fg" minlength="8" placeholder="••••••••">
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -186,22 +191,15 @@
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
     <script>
-      // Admin page users management inline logic
       let usersList = [];
       let filters = { search: "", role: "All" };
 
-      document.addEventListener("DOMContentLoaded", () => {
-        // Double check admin role
-        const currentUser = MockStore.getCurrentUser();
-        if (currentUser && currentUser.role !== "Administrator") {
-          alert("Unauthorized access. Redirecting to dashboard.");
-          window.location.href = "dashboard.html";
-          return;
-        }
+      document.addEventListener("DOMContentLoaded", async () => {
+        const currentUser = await Auth.ready();
+        if (!currentUser || currentUser.role !== "Administrator") return;
 
-        refreshUsers();
+        await refreshUsers();
 
-        // Bind filter event listeners
         document.getElementById("user-search-input").addEventListener("input", (e) => {
           filters.search = e.target.value.trim().toLowerCase();
           renderUsersTable();
@@ -211,7 +209,6 @@
           renderUsersTable();
         });
 
-        // Hook global search
         window.UsersPage = {
           handleSearch: (value) => {
             filters.search = value;
@@ -221,9 +218,25 @@
         };
       });
 
-      function refreshUsers() {
-        usersList = MockStore.getUsers() || [];
-        renderUsersTable();
+      async function refreshUsers() {
+        const body = document.getElementById("users-table-body");
+        if (body) body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 2rem;">Loading users...</td></tr>`;
+        try {
+          const rawUsers = await API.getUsers();
+          usersList = rawUsers.map(u => ({
+            id: u.user_id,
+            name: u.full_name,
+            email: u.email,
+            role: u.role,
+            phone: u.phone || "N/A",
+            is_active: u.is_active !== false,
+            status: u.is_active !== false ? "Active" : "Inactive",
+            createdDate: (u.created_at || "").split("T")[0] || "N/A"
+          }));
+          renderUsersTable();
+        } catch (err) {
+          if (body) body.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--spoiled); padding: 2rem;">${escapeHtml(err.message)}</td></tr>`;
+        }
       }
 
       function renderUsersTable() {
@@ -250,20 +263,20 @@
           const badgeClass = u.status === "Active" ? "active-usr" : "inactive-usr";
           return `
             <tr>
-              <td style="font-weight: 600;">${u.name}</td>
-              <td>${u.email}</td>
-              <td><span style="font-size: 0.85rem; font-weight: 500;">${u.role}</span></td>
-              <td style="font-size: 0.85rem; color: var(--text-muted);">${u.createdDate}</td>
-              <td><span class="badge-status ${badgeClass}">${u.status}</span></td>
+              <td style="font-weight: 600;">${escapeHtml(u.name)}</td>
+              <td>${escapeHtml(u.email)}</td>
+              <td><span style="font-size: 0.85rem; font-weight: 500;">${escapeHtml(u.role)}</span></td>
+              <td style="font-size: 0.85rem; color: var(--text-muted);">${escapeHtml(u.createdDate)}</td>
+              <td><span class="badge-status ${badgeClass}">${escapeHtml(u.status)}</span></td>
               <td style="text-align: right;">
                 <div style="display: flex; gap: 4px; justify-content: flex-end;">
-                  <button class="table-action-btn" title="${u.status === 'Active' ? 'Deactivate' : 'Activate'}" onclick="toggleUserStatus('${u.id}')">
-                    <i class="fa-solid ${u.status === 'Active' ? 'fa-user-slash text-warning' : 'fa-user-check text-fresh'}"></i>
+                  <button class="table-action-btn" title="${u.is_active ? 'Deactivate' : 'Activate'}" onclick="toggleUserStatus(${Number(u.id)}, ${!u.is_active})">
+                    <i class="fa-solid ${u.is_active ? 'fa-user-slash text-warning' : 'fa-user-check text-fresh'}"></i>
                   </button>
-                  <button class="table-action-btn" title="Edit user" onclick="openEditUserModal('${u.id}')">
+                  <button class="table-action-btn" title="Edit user" onclick="openEditUserModal(${Number(u.id)})">
                     <i class="fa-solid fa-user-pen"></i>
                   </button>
-                  <button class="table-action-btn delete" title="Delete user" onclick="deleteUserRecord('${u.id}', '${u.name}')">
+                  <button class="table-action-btn delete" title="Delete user" onclick="deleteUserRecord(${Number(u.id)})">
                     <i class="fa-solid fa-trash-can"></i>
                   </button>
                 </div>
@@ -273,17 +286,15 @@
         }).join("");
       }
 
-      // Toggle status
-      window.toggleUserStatus = (id) => {
-        const u = usersList.find(user => user.id === id);
-        if (u) {
-          u.status = u.status === "Active" ? "Inactive" : "Active";
-          MockStore.saveUsers(usersList);
-          renderUsersTable();
+      window.toggleUserStatus = async (id, nextActive) => {
+        try {
+          await API.updateUserStatus(id, nextActive);
+          await refreshUsers();
+        } catch (err) {
+          alert(err.message);
         }
       };
 
-      // Modal handling
       const modal = document.getElementById("user-modal");
       let editingUserId = null;
 
@@ -292,25 +303,30 @@
         document.getElementById("user-modal-title").textContent = "Add New User";
         document.getElementById("modal-user-id").value = "";
         document.getElementById("modal-user-name").value = "";
+        document.getElementById("modal-user-name").disabled = false;
         document.getElementById("modal-user-email").value = "";
+        document.getElementById("modal-user-email").disabled = false;
+        document.getElementById("modal-user-password").value = "";
+        document.getElementById("modal-password-group").style.display = "block";
         document.getElementById("modal-user-role").value = "Consumer";
         document.getElementById("modal-user-status").value = "Active";
-        
         modal.classList.add("active");
       };
 
       window.openEditUserModal = (id) => {
-        const u = usersList.find(user => user.id === id);
+        const u = usersList.find(user => Number(user.id) === Number(id));
         if (!u) return;
 
-        editingUserId = id;
-        document.getElementById("user-modal-title").textContent = "Edit User Settings";
+        editingUserId = u.id;
+        document.getElementById("user-modal-title").textContent = "Edit User Role & Status";
         document.getElementById("modal-user-id").value = u.id;
         document.getElementById("modal-user-name").value = u.name;
+        document.getElementById("modal-user-name").disabled = true;
         document.getElementById("modal-user-email").value = u.email;
+        document.getElementById("modal-user-email").disabled = true;
+        document.getElementById("modal-password-group").style.display = "none";
         document.getElementById("modal-user-role").value = u.role;
         document.getElementById("modal-user-status").value = u.status;
-
         modal.classList.add("active");
       };
 
@@ -318,56 +334,55 @@
         modal.classList.remove("active");
       };
 
-      // Save modal handler
-      document.getElementById("modal-save-btn").addEventListener("click", () => {
-        const name = document.getElementById("modal-user-name").value.trim();
-        const email = document.getElementById("modal-user-email").value.trim();
+      document.getElementById("modal-save-btn").addEventListener("click", async () => {
         const role = document.getElementById("modal-user-role").value;
-        const status = document.getElementById("modal-user-status").value;
-
-        if (!name || !email) {
-          alert("Please fill in name and email fields.");
-          return;
-        }
+        const isActive = document.getElementById("modal-user-status").value === "Active";
 
         if (editingUserId) {
-          // Edit
-          const u = usersList.find(user => user.id === editingUserId);
-          if (u) {
-            u.name = name;
-            u.email = email;
-            u.role = role;
-            u.status = status;
+          try {
+            await API.updateUserRole(editingUserId, role);
+            const current = usersList.find(u => Number(u.id) === Number(editingUserId));
+            if (current && current.is_active !== isActive) {
+              await API.updateUserStatus(editingUserId, isActive);
+            }
+            closeUserModal();
+            await refreshUsers();
+          } catch (err) {
+            alert(err.message);
           }
         } else {
-          // Add
-          const newUser = {
-            id: "u" + (usersList.length + 1) + "_" + Date.now().toString().slice(-4),
-            name,
-            email,
-            role,
-            status,
-            createdDate: new Date().toISOString().split('T')[0]
-          };
-          usersList.push(newUser);
+          const full_name = document.getElementById("modal-user-name").value.trim();
+          const email = document.getElementById("modal-user-email").value.trim();
+          const password = document.getElementById("modal-user-password").value;
+          if (!full_name || !email || password.length < 8) {
+            alert("Please enter valid name, email, and password (at least 8 characters).");
+            return;
+          }
+          try {
+            await API.createUser({ full_name, email, password, role, is_active: isActive });
+            closeUserModal();
+            await refreshUsers();
+          } catch (err) {
+            alert(err.message);
+          }
         }
-
-        MockStore.saveUsers(usersList);
-        closeUserModal();
-        refreshUsers();
       });
 
-      // Delete user
-      window.deleteUserRecord = (id, name) => {
-        if (id === MockStore.getCurrentUser().id) {
-          alert("Self deletion is blocked!");
+      window.deleteUserRecord = async (id) => {
+        const target = usersList.find(u => Number(u.id) === Number(id));
+        const currentUser = Auth.getUserCached();
+        if (currentUser && Number(id) === Number(currentUser.user_id)) {
+          alert("Self deletion of the active administrator account is blocked for safety.");
           return;
         }
-
-        if (confirm(`Are you sure you want to delete the user account: "${name}"?`)) {
-          usersList = usersList.filter(user => user.id !== id);
-          MockStore.saveUsers(usersList);
-          refreshUsers();
+        const label = target ? target.name : `#${id}`;
+        if (confirm(`Are you sure you want to permanently delete user account: "${label}"?`)) {
+          try {
+            await API.deleteUser(id);
+            await refreshUsers();
+          } catch (err) {
+            alert(err.message);
+          }
         }
       };
     </script>

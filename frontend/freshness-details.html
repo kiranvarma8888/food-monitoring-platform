@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="css/dashboard.css" />
     <link rel="stylesheet" href="css/forms.css" />
     <link rel="stylesheet" href="css/responsive.css" />
-    
+
     <style>
       .details-layout {
         display: grid;
@@ -25,7 +25,7 @@
           grid-template-columns: 1fr;
         }
       }
-      
+
       /* Classification reference tables */
       .class-table {
         width: 100%;
@@ -66,7 +66,7 @@
           <div class="details-layout">
             <!-- Left Side: Circular Gauge & Threshold Reference -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-              
+
               <!-- Circular Score Card -->
               <div class="card-freshguard text-center animate-fade-in">
                 <h3 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.5rem;" id="detail-food-name">Red Apple Scan</h3>
@@ -154,7 +154,7 @@
 
             <!-- Right Side: History Chart & AI Recommendations -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-              
+
               <!-- Freshness Trend Chart -->
               <div class="card-freshguard" style="height: 320px; display: flex; flex-direction: column;">
                 <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">Decay Trend Log</h4>
@@ -177,6 +177,19 @@
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;" id="details-assessment-list">
                   <!-- Loaded dynamically -->
                 </div>
+                <div id="details-artifacts-box" style="display: none; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                  <h5 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.75rem;">Rotten Region Detection Output</h5>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div id="details-rotten-out-wrap" style="display: none;">
+                      <span class="metric-detail-label" style="display:block; margin-bottom: 4px;">Annotated Output</span>
+                      <img id="details-rotten-out-img" src="#" alt="Annotated Rotten Output" style="width: 100%; border-radius: 8px; border: 1px solid var(--border-color);" />
+                    </div>
+                    <div id="details-rotten-mask-wrap" style="display: none;">
+                      <span class="metric-detail-label" style="display:block; margin-bottom: 4px;">Segmentation Rotten Mask</span>
+                      <img id="details-rotten-mask-img" src="#" alt="Rotten Mask" style="width: 100%; border-radius: 8px; border: 1px solid var(--border-color);" />
+                    </div>
+                  </div>
+                </div>
               </div>
 
             </div>
@@ -190,83 +203,84 @@
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
-    
+
     <script>
       document.addEventListener("DOMContentLoaded", async () => {
-        let report = null;
+        const user = await Auth.ready();
+        if (!user) return;
 
-        // Try reading from sessionStorage
-        const cached = sessionStorage.getItem("fg_temp_analysis");
-        if (cached) {
-          report = JSON.parse(cached);
-        } else {
-          // Fallback to Fuji Apple default parameters to look complete
-          const foods = await API.getFoods();
-          const backup = foods[0] || {
-            name: "Fuji Apple",
-            category: "Fruits",
-            freshnessScore: 91,
-            status: "Fresh",
-            spoilageProbability: 4,
-            confidence: 94,
-            visualAnalysis: {
-              colorCondition: "Excellent",
-              textureCondition: "Firm / Solid",
-              surfaceCondition: "Smooth & Shiny",
-              moldDetection: "Not Detected",
-              bruising: "Minor",
-              physicalDamage: "None"
-            },
-            shelfLifeRemainingDays: 10
-          };
-          report = {
-            foodName: backup.name,
-            category: backup.category,
-            freshnessScore: backup.freshnessScore,
-            status: backup.status,
-            confidence: backup.confidence || 92,
-            spoilageProbability: backup.spoilageProbability,
-            visualAnalysis: backup.visualAnalysis || {
-              colorCondition: "Excellent",
-              textureCondition: "Good",
-              surfaceCondition: "Excellent",
-              moldDetection: "Not Detected",
-              bruising: "Minor",
-              physicalDamage: "None"
-            },
-            remainingShelfLife: backup.shelfLifeRemainingDays
-          };
+        const urlParams = new URLSearchParams(window.location.search);
+        const predId = urlParams.get("prediction_id");
+
+        let report = null;
+        let historyRows = [];
+
+        if (predId) {
+          try {
+            const p = await API.getPredictionDetail(predId);
+            const score = p.freshness_score != null ? Number(p.freshness_score) : 0;
+            const confPct = Number((Number(p.confidence || 0) * 100).toFixed(2));
+            report = {
+              foodName: `${p.food_name} (${p.food_category})`,
+              freshnessScore: score,
+              status: p.freshness_status,
+              confidence: confPct,
+              spoilageProbability: p.freshness_status === "Spoiled" ? 100 : Math.max(0, Math.round(100 - score)),
+              inventoryId: p.inventory_id,
+              rottenRegions: p.rotten_regions,
+              rottenAreaPercent: p.rotten_area_percent,
+              rottenOutputUrl: p.rotten_output_url,
+              rottenMaskUrl: p.rotten_mask_url,
+              visualAnalysis: {
+                colorCondition: score > 75 ? "Healthy Coloration" : score > 55 ? "Moderate Fade" : "Discolored / Browned",
+                textureCondition: p.rotten_regions === 0 ? "Intact Surface" : "Surface Degradation Observed",
+                surfaceCondition: p.rotten_regions > 0 ? `${p.rotten_regions} Rotten Region(s)` : "No Rotten Regions",
+                moldDetection: p.rotten_regions > 0 ? `${p.rotten_regions} Region(s) Flagged` : "Not Detected",
+                bruising: `${p.rotten_area_percent}% Affected Area`,
+                physicalDamage: p.rotten_regions > 0 ? `${p.rotten_area_percent}% Surface Rot` : "None"
+              }
+            };
+          } catch (err) {
+            console.warn("Could not load prediction detail:", err);
+          }
         }
 
-        renderDetails(report);
+        if (!report) {
+          const cached = sessionStorage.getItem("fg_temp_analysis");
+          if (cached) {
+            report = JSON.parse(cached);
+          } else {
+            const preds = await API.getPredictions();
+            if (preds.length > 0) {
+              window.location.href = `freshness-details.html?prediction_id=${encodeURIComponent(preds[0].prediction_id)}`;
+              return;
+            }
+            document.getElementById("detail-food-name").textContent = "No Predictions Recorded";
+            return;
+          }
+        }
+
+        if (report.inventoryId) {
+          try {
+            historyRows = await API.getPredictions(report.inventoryId);
+          } catch (_e) {}
+        }
+
+        renderDetails(report, historyRows);
       });
 
-      function renderDetails(report) {
-        // Set info
+      function renderDetails(report, historyRows) {
         document.getElementById("detail-food-name").textContent = report.foodName;
         document.getElementById("deep-score-number").textContent = `${report.freshnessScore}%`;
-        document.getElementById("deep-status").textContent = report.status;
-        
+
         const statusVal = document.getElementById("deep-status");
         let statusClass = "fresh";
         let grade = "Excellent";
-        
-        if (report.freshnessScore >= 80) {
-          statusClass = "fresh";
-          grade = "Excellent";
-        } else if (report.freshnessScore >= 70) {
-          statusClass = "warning";
-          grade = "Good";
-        } else if (report.freshnessScore >= 60) {
-          statusClass = "warning";
-          grade = "Acceptable";
-        } else if (report.freshnessScore >= 50) {
-          statusClass = "near-spoilage";
-          grade = "Near Spoilage";
-        } else {
-          statusClass = "spoiled";
-          grade = "Spoiled";
-        }
+        if (report.freshnessScore >= 80) { statusClass = "fresh"; grade = "Excellent"; }
+        else if (report.freshnessScore >= 70) { statusClass = "warning"; grade = "Good"; }
+        else if (report.freshnessScore >= 60) { statusClass = "warning"; grade = "Acceptable"; }
+        else if (report.freshnessScore >= 50) { statusClass = "near-spoilage"; grade = "Near Spoilage"; }
+        else { statusClass = "spoiled"; grade = "Spoiled"; }
 
         statusVal.className = `metric-detail-value text-${statusClass}`;
         statusVal.textContent = report.status;
@@ -275,13 +289,11 @@
         document.getElementById("deep-spoilage").textContent = `${report.spoilageProbability}%`;
         document.getElementById("deep-grade").textContent = grade;
 
-        // SVG circle gauge
         setTimeout(() => {
           const circle = document.getElementById("deep-score-circle");
           if (circle) {
             const maxVal = 578;
             circle.style.strokeDashoffset = maxVal - (report.freshnessScore / 100) * maxVal;
-            
             if (report.freshnessScore >= 80) circle.style.stroke = "var(--primary)";
             else if (report.freshnessScore >= 60) circle.style.stroke = "var(--warning)";
             else if (report.freshnessScore >= 50) circle.style.stroke = "var(--near-spoilage)";
@@ -289,95 +301,78 @@
           }
         }, 100);
 
-        // Recommendations List Injections
         const recsBox = document.getElementById("details-recs-box");
         let recs = [];
         if (report.status === "Fresh") {
           recs = [
             "Store in a clean crate with adequate airflow spacing.",
-            "Maintain current cold storage temperature settings (2°C - 4°C).",
-            "This batch has a solid shelf-life outlook and requires no special action."
+            "Maintain cold storage temperature settings (2°C - 4°C)."
           ];
         } else if (report.status === "Warning" || report.status === "Acceptable") {
           recs = [
-            "Perform visual manual check to audit discoloration points.",
-            "Ensure humidity does not exceed 75% to prevent surface softening.",
-            "Flag for retail checkup inside the next 48 hours."
+            "Perform visual inspection for surface blemishes.",
+            "Expedite distribution within the next 48 hours."
           ];
         } else if (report.status === "Near Spoilage") {
           recs = [
-            "markdown price by 30% - 50% to expedite consumer distribution.",
-            "Transfer immediately to a cooler zone to retard biological breakdown.",
-            "Re-assess surface browning in 12 hours."
+            "Prioritize immediate use or markdown.",
+            "Lower storage temperature to slow microbial growth."
           ];
         } else {
           recs = [
-            "DISCARD BATCH. Spoilage and mold detection is above safety thresholds.",
-            "Audit adjacent inventory bins to prevent mold cross-spores.",
-            "Sterilize the storage zone immediately."
+            "DISCARD BATCH. Spoilage exceeds safety thresholds.",
+            "Inspect adjacent inventory bins and sanitize storage area."
           ];
         }
 
         recsBox.innerHTML = recs.map(rec => `
           <div style="padding: 10px 12px; background-color: var(--bg-app); border-radius: var(--radius-md); font-size: 0.85rem; font-weight: 500; margin-bottom: 8px; border-left: 3px solid var(--secondary);">
-            ${rec}
+            ${escapeHtml(rec)}
           </div>
         `).join("");
 
-        // Visual assessments grid
         const assBox = document.getElementById("details-assessment-list");
         const ass = report.visualAnalysis;
-        
         assBox.innerHTML = `
-          <div class="metric-detail-item">
-            <span class="metric-detail-label">Color Condition</span>
-            <div class="metric-detail-value" style="font-size: 0.95rem;">${ass.colorCondition}</div>
-          </div>
-          <div class="metric-detail-item">
-            <span class="metric-detail-label">Texture Condition</span>
-            <div class="metric-detail-value" style="font-size: 0.95rem;">${ass.textureCondition}</div>
-          </div>
-          <div class="metric-detail-item">
-            <span class="metric-detail-label">Surface Decay</span>
-            <div class="metric-detail-value" style="font-size: 0.95rem;">${ass.surfaceCondition}</div>
-          </div>
-          <div class="metric-detail-item">
-            <span class="metric-detail-label">Mold Detect</span>
-            <div class="metric-detail-value" style="font-size: 0.95rem; color: ${ass.moldDetection === "Not Detected" ? "var(--primary)" : "var(--spoiled)"};">${ass.moldDetection}</div>
-          </div>
-          <div class="metric-detail-item">
-            <span class="metric-detail-label">Bruising Factor</span>
-            <div class="metric-detail-value" style="font-size: 0.95rem;">${ass.bruising}</div>
-          </div>
-          <div class="metric-detail-item">
-            <span class="metric-detail-label">Physical Damage</span>
-            <div class="metric-detail-value" style="font-size: 0.95rem;">${ass.physicalDamage}</div>
-          </div>
+          <div class="metric-detail-item"><span class="metric-detail-label">Color Condition</span><div class="metric-detail-value" style="font-size: 0.95rem;">${escapeHtml(ass.colorCondition)}</div></div>
+          <div class="metric-detail-item"><span class="metric-detail-label">Texture Condition</span><div class="metric-detail-value" style="font-size: 0.95rem;">${escapeHtml(ass.textureCondition)}</div></div>
+          <div class="metric-detail-item"><span class="metric-detail-label">Surface Decay</span><div class="metric-detail-value" style="font-size: 0.95rem;">${escapeHtml(ass.surfaceCondition)}</div></div>
+          <div class="metric-detail-item"><span class="metric-detail-label">Rotten Spots</span><div class="metric-detail-value" style="font-size: 0.95rem; color: ${ass.moldDetection === "Not Detected" ? "var(--primary)" : "var(--spoiled)"};">${escapeHtml(ass.moldDetection)}</div></div>
+          <div class="metric-detail-item"><span class="metric-detail-label">Affected Area</span><div class="metric-detail-value" style="font-size: 0.95rem;">${escapeHtml(ass.bruising)}</div></div>
+          <div class="metric-detail-item"><span class="metric-detail-label">Physical Damage</span><div class="metric-detail-value" style="font-size: 0.95rem;">${escapeHtml(ass.physicalDamage)}</div></div>
         `;
 
-        // Render Decay Trend Chart
-        const ctxDecay = document.getElementById("details-decay-chart").getContext("2d");
-        
-        // Generate simulated historical scores showing gradual decline
-        const scores = [];
-        const labels = [];
-        for (let i = 5; i >= 0; i--) {
-          const pastScore = Math.min(100, report.freshnessScore + (i * 3));
-          scores.push(pastScore);
-          labels.push(`Day -${i}`);
+        const artBox = document.getElementById("details-artifacts-box");
+        const outWrap = document.getElementById("details-rotten-out-wrap");
+        const outImg = document.getElementById("details-rotten-out-img");
+        const maskWrap = document.getElementById("details-rotten-mask-wrap");
+        const maskImg = document.getElementById("details-rotten-mask-img");
+        if (artBox && (report.rottenOutputUrl || report.rottenMaskUrl)) {
+          artBox.style.display = "block";
+          if (report.rottenOutputUrl && outWrap && outImg) {
+            outImg.src = report.rottenOutputUrl;
+            outWrap.style.display = "block";
+          }
+          if (report.rottenMaskUrl && maskWrap && maskImg) {
+            maskImg.src = report.rottenMaskUrl;
+            maskWrap.style.display = "block";
+          }
         }
 
-        const isDark = document.body.getAttribute("data-theme") === "dark";
+        const ctxDecay = document.getElementById("details-decay-chart").getContext("2d");
+        const ordered = (historyRows || []).slice().reverse();
+        const labels = ordered.length > 0 ? ordered.map(h => (h.predicted_at || "").slice(0, 10)) : ["Latest Scan"];
+        const scores = ordered.length > 0 ? ordered.map(h => h.freshness_score ?? 0) : [report.freshnessScore];
 
         new Chart(ctxDecay, {
           type: "line",
           data: {
-            labels: labels,
+            labels,
             datasets: [{
-              label: "Freshness Decay Profile (%)",
+              label: "Freshness Score History (%)",
               data: scores,
               borderColor: report.freshnessScore >= 80 ? "#10b981" : report.freshnessScore >= 60 ? "#eab308" : "#ef4444",
-              backgroundColor: "rgba(99, 102, 241, 0.02)",
+              backgroundColor: "rgba(99, 102, 241, 0.05)",
               tension: 0.2,
               fill: true,
               borderWidth: 2.5
@@ -387,9 +382,7 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: {
-              y: { min: 0, max: 100 }
-            }
+            scales: { y: { min: 0, max: 100 } }
           }
         });
       }

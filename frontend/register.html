@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/forms.css" />
     <link rel="stylesheet" href="css/responsive.css" />
-    
+
     <style>
       body {
         display: flex;
@@ -144,22 +144,28 @@
     <script>
       document.getElementById('register-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const fullName = document.getElementById('name-field').value.trim();
         const email = document.getElementById('email-field').value.trim();
         const phone = document.getElementById('phone-field').value.trim();
         const role = document.getElementById('role-field').value;
         const password = document.getElementById('password-field').value;
         const confirmPassword = document.getElementById('confirm-field').value;
-        
+
         const errorAlert = document.getElementById('register-error-alert');
         const errorMsg = document.getElementById('register-error-msg');
+        const submitBtn = e.target.querySelector('button[type="submit"]');
 
         errorAlert.style.display = 'none';
 
-        // Custom Validation
-        if (password.length < 6) {
-          errorMsg.textContent = "Password must be at least 6 characters long.";
+        if (fullName.length < 2) {
+          errorMsg.textContent = "Full name must be at least 2 characters.";
+          errorAlert.style.display = 'flex';
+          return;
+        }
+
+        if (password.length < 8) {
+          errorMsg.textContent = "Password must be at least 8 characters long.";
           errorAlert.style.display = 'flex';
           return;
         }
@@ -170,8 +176,7 @@
           return;
         }
 
-        // Phone format validation check
-        const phoneRegex = /^\+?[0-9\s\-()]{8,20}$/;
+        const phoneRegex = /^\+?[0-9\s\-()]{7,20}$/;
         if (!phoneRegex.test(phone)) {
           errorMsg.textContent = "Please enter a valid phone number.";
           errorAlert.style.display = 'flex';
@@ -179,6 +184,10 @@
         }
 
         try {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Creating Account...";
+          }
           await Auth.register({
             fullName,
             email,
@@ -189,6 +198,10 @@
         } catch (err) {
           errorMsg.textContent = err.message;
           errorAlert.style.display = 'flex';
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Create Account <i class="fa-solid fa-user-plus"></i>';
+          }
         }
       });
     </script>

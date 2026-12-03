@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="css/dashboard.css" />
     <link rel="stylesheet" href="css/forms.css" />
     <link rel="stylesheet" href="css/responsive.css" />
-    
+
     <style>
       .form-grid-fg {
         display: grid;
@@ -23,7 +23,7 @@
           grid-template-columns: 1fr;
         }
       }
-      
+
       /* Toast notification */
       .toast-fg {
         position: fixed;
@@ -40,7 +40,7 @@
         z-index: 2000;
         animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
       }
-      
+
       @keyframes slideIn {
         from { transform: translateY(100px); opacity: 0; }
         to { transform: translateY(0); opacity: 1; }
@@ -159,7 +159,7 @@
               <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem;">
                 <div class="form-group-fg" style="margin-bottom: 0;">
                   <label>Product Visual Image</label>
-                  
+
                   <div class="dropzone-fg" id="image-dropzone">
                     <input type="file" id="file-picker-input" style="display: none;" accept="image/*">
                     <div id="dropzone-placeholder">
@@ -167,7 +167,7 @@
                       <div class="dropzone-text">Drag & drop or Click</div>
                       <div class="dropzone-subtext">Supports JPG, PNG up to 5MB</div>
                     </div>
-                    
+
                     <div class="dropzone-preview" id="image-preview-frame">
                       <img id="image-preview-element" src="#" alt="Upload Preview">
                       <button type="button" class="dropzone-remove-btn" id="remove-image-trigger"><i class="fa-solid fa-xmark"></i></button>
@@ -310,90 +310,44 @@
           const temperature = parseFloat(document.getElementById("storage-temp").value);
           const humidity = parseInt(document.getElementById("storage-humidity").value);
 
-          // Expiry validity check
           if (new Date(expiryDate) < new Date(storageDate)) {
             alert("Expected expiry date cannot be earlier than storage date!");
             return;
           }
 
-          // Generate simulated AI scoring based on settings and parameters
-          const today = new Date();
-          const expDate = new Date(expiryDate);
-          const shelfLifeRemainingDays = Math.max(0, Math.ceil((expDate - today) / (1000 * 60 * 60 * 24)));
-
-          // Formulas & Calculations
-          const tempOptimal = 4.0;
-          const humOptimal = 70.0;
-          const tempScore = Math.max(0, 100 - Math.abs(temperature - tempOptimal) * 10);
-          const humScore = Math.max(0, 100 - Math.abs(humidity - humOptimal) * 3);
-          const storageCondition = Math.round(tempScore * 0.6 + humScore * 0.4);
-
-          const visualCondition = 95; // Initial visual condition assumed excellent
-          const productAge = 100; // Freshly stocked
-          const shelfLifeScore = Math.min(100, Math.round(shelfLifeRemainingDays * 5));
-
-          const freshnessScore = Math.round(
-            visualCondition * 0.40 +
-            storageCondition * 0.25 +
-            shelfLifeScore * 0.20 +
-            productAge * 0.15
-          );
-
-          let status = "Fresh";
-          if (freshnessScore < 50) status = "Spoiled";
-          else if (freshnessScore < 65) status = "Near Spoilage";
-          else if (freshnessScore < 80) status = "Warning";
-
           const foodObj = {
-            name,
+            food_name: name,
             category,
-            batchId,
+            batch_number: batchId,
             quantity,
-            packagingType,
-            purchaseDate,
-            storageDate,
-            expiryDate,
-            storageLocation,
-            temperature,
-            humidity,
-            airCirculation: "Optimal",
-            lightExposure: "None",
-            visualCondition,
-            storageCondition,
-            productAge,
-            freshnessScore,
-            spoilageProbability: Math.round((100 - freshnessScore) * 0.4),
-            qualityScore: freshnessScore,
-            shelfLifeRemainingDays,
-            status
+            manufacture_date: purchaseDate,
+            expiry_date: expiryDate,
+            storage_location: storageLocation,
+            packaging_type: packagingType,
+            storage_temperature: isNaN(temperature) ? null : temperature,
+            storage_humidity: isNaN(humidity) ? null : humidity,
           };
 
           try {
-            await API.createFood(foodObj);
+            const created = await API.createFood(foodObj);
 
-            // Log activity alert
-            const alerts = MockStore.getAlerts();
-            alerts.unshift({
-              id: "a_add_" + Date.now().toString().slice(-4),
-              type: "Inventory Alert",
-              level: "Information",
-              title: "New inventory added",
-              target: `${name} Batch #${batchId}`,
-              details: `Batch created and assigned to ${storageLocation}. Initial freshness rating: ${freshnessScore}%.`,
-              timestamp: "Just now",
-              read: false
-            });
-            MockStore.saveAlerts(alerts);
+            // If user also attached an image, automatically run ML freshness scan against this new batch
+            const selectedFile = fileInput && fileInput.files && fileInput.files.length > 0 ? fileInput.files[0] : null;
+            if (selectedFile && created && created.food && created.food.inventory_id) {
+              try {
+                await API.analyzeFreshness(selectedFile, created.food.inventory_id, { category, foodName: name });
+              } catch (scanErr) {
+                console.warn("Initial image scan warning:", scanErr);
+              }
+            }
 
-            // Trigger success toast
             const toast = document.getElementById("success-toast");
             document.getElementById("toast-message").textContent = `Successfully added "${name}" batch.`;
             toast.style.display = "flex";
 
             setTimeout(() => {
               window.location.href = "inventory.html";
-            }, 1800);
-
+            }, 1200);
           } catch (err) {
             alert(`Error adding food item: ${err.message}`);
           }

@@ -29,19 +29,19 @@
     border-left: none;
     background-color: var(--bg-glass-solid);
   }
-  
+
   .sidebar.active {
     transform: translateX(0);
   }
-  
+
   .main-wrapper {
     margin-left: 0;
   }
-  
+
   .menu-toggle-btn {
     display: block;
   }
-  
+
   .top-navbar {
     margin: 0;
     border-radius: 0;
@@ -51,7 +51,7 @@
     padding: 0 1.25rem;
     top: 0;
   }
-  
+
   .content-body {
     padding: 1.25rem;
   }
@@ -63,39 +63,39 @@
     margin-bottom: 0.75rem;
     order: 3; /* Push down on flex-wrap */
   }
-  
+
   .top-navbar {
     height: auto;
     padding: 0.75rem 1.25rem;
     flex-wrap: wrap;
   }
-  
+
   .navbar-right {
     width: auto;
     gap: 0.75rem;
   }
-  
+
   .nav-user-info {
     display: none; /* Hide text, keep avatar icon */
   }
-  
+
   .stats-row {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .details-metrics-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .controls-bar {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
   .controls-filters {
     width: 100%;
   }
-  
+
   .controls-filters .input-fg,
   .controls-filters select {
     flex: 1;
@@ -106,14 +106,14 @@
   .stats-row {
     grid-template-columns: 1fr;
   }
-  
+
   .shelf-life-timeline {
     flex-direction: column;
     gap: 1.5rem;
     align-items: flex-start;
     padding-left: 2rem;
   }
-  
+
   .shelf-life-timeline::before {
     top: 0;
     bottom: 0;
@@ -121,32 +121,32 @@
     width: 4px;
     height: auto;
   }
-  
+
   .timeline-step {
     flex-direction: row;
     gap: 1rem;
     align-items: center;
   }
-  
+
   .timeline-label {
     margin-top: 0;
   }
-  
+
   .score-circle-container {
     width: 150px;
     height: 150px;
   }
-  
+
   .score-circle-svg {
     width: 150px;
     height: 150px;
   }
-  
+
   .score-circle-bar {
     stroke-dasharray: 439.8; /* 2 * pi * 70 */
     stroke-dashoffset: 439.8;
   }
-  
+
   .score-circle-number {
     font-size: 1.75rem;
   }

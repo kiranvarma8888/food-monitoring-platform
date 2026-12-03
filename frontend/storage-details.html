@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="css/dashboard.css" />
     <link rel="stylesheet" href="css/forms.css" />
     <link rel="stylesheet" href="css/responsive.css" />
-    
+
     <style>
       .compliance-panel {
         display: grid;
@@ -23,7 +23,7 @@
           grid-template-columns: 1fr;
         }
       }
-      
+
       .checklist-item-fg {
         display: flex;
         align-items: flex-start;
@@ -56,15 +56,15 @@
             <button class="btn-fg btn-fg-secondary" onclick="window.location.href='storage.html'">
               <i class="fa-solid fa-arrow-left"></i> Back to Monitoring
             </button>
-            <button class="btn-fg btn-fg-primary" onclick="alert('Manual calibration request dispatched to engineering. Sensor nodes recalibrating in 30 seconds.')">
-              <i class="fa-solid fa-arrows-rotate"></i> Recalibrate Node Sensors
+            <button class="btn-fg btn-fg-primary" onclick="window.location.reload()">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Zone Telemetry
             </button>
           </div>
 
           <div class="compliance-panel">
             <!-- Left Side: Compliance stats and indicators -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-              
+
               <!-- Compliance Score Card -->
               <div class="card-freshguard text-center animate-fade-in">
                 <h3 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.25rem;" id="zone-details-title">Cold Storage A</h3>
@@ -95,7 +95,7 @@
               <!-- Parameter Targets details -->
               <div class="card-freshguard">
                 <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">Zone Parameter Targets</h4>
-                
+
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                   <div style="padding: 10px 12px; background-color: var(--bg-app); border-radius: var(--radius-md); font-size: 0.82rem; display: flex; justify-content: space-between;">
                     <span style="font-weight: 600; color: var(--text-main);">Temperature Target Range</span>
@@ -120,11 +120,11 @@
 
             <!-- Right Side: Checklist Audit and Logs -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-              
+
               <!-- Sensors Check Checklist -->
               <div class="card-freshguard">
                 <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1.25rem;">HACCP Regulation Checklist</h4>
-                
+
                 <div class="checklist-item-fg">
                   <i class="fa-solid fa-circle-check checklist-checkbox-icon text-fresh"></i>
                   <div>
@@ -132,7 +132,7 @@
                     <span style="font-size: 0.78rem; color: var(--text-muted);">Calibrated within last 30 days. Next inspection in 12 days.</span>
                   </div>
                 </div>
-                
+
                 <div class="checklist-item-fg">
                   <i class="fa-solid fa-circle-check checklist-checkbox-icon text-fresh" id="chk-temp-icon"></i>
                   <div>
@@ -190,130 +190,79 @@
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
     <script>
-      document.addEventListener("DOMContentLoaded", () => {
+      document.addEventListener("DOMContentLoaded", async () => {
+        const user = await Auth.ready();
+        if (!user) return;
+
         const urlParams = new URLSearchParams(window.location.search);
         const zoneName = urlParams.get('zone') || 'Cold Storage A';
 
-        document.getElementById("zone-details-title").textContent = zoneName;
+        try {
+          const zones = await API.getStorageZones();
+          const zone = zones.find(z => z.zone_name === zoneName) || zones[0];
+          if (!zone) return;
 
-        // Custom config mapping to display compliance variables
-        let compliance = 94;
-        let risk = "Low";
-        let status = "Excellent";
-        let tempRange = "2.0°C - 5.0°C";
-        let humRange = "80% - 90%";
-        let events = [];
+          document.getElementById("zone-details-title").textContent = zone.zone_name;
+          const compliance = zone.compliance_score;
+          const risk = zone.risk_level;
+          const status = compliance >= 90 ? "Excellent" : compliance >= 75 ? "Good" : "Needs Attention";
 
-        if (zoneName === 'Cold Storage B') {
-          compliance = 64;
-          risk = "High";
-          status = "Critical (Warning)";
-          tempRange = "2.0°C - 5.0°C";
-          humRange = "70% - 80%";
-          events = [
-            { time: "10 mins ago", node: "Temp Sensor B-1", val: "8.2°C", stat: "Critical" },
-            { time: "45 mins ago", node: "Temp Sensor B-1", val: "7.8°C", stat: "Critical" },
-            { time: "1 hour ago", node: "Humidity B-2", val: "60%", stat: "Warning" },
-            { time: "3 hours ago", node: "Light Sensor B-3", val: "0 Lux", stat: "Optimal" }
-          ];
-        } else if (zoneName === 'Freezer Zone A') {
-          compliance = 98;
-          risk = "Low";
-          status = "Outstanding";
-          tempRange = "-22.0°C - -15.0°C";
-          humRange = "40% - 50%";
-          events = [
-            { time: "12 mins ago", node: "Freezer Temp A-1", val: "-18.2°C", stat: "Optimal" },
-            { time: "1 hour ago", node: "Moisture Sensor A-2", val: "45%", stat: "Optimal" }
-          ];
-        } else if (zoneName === 'Shelf B1') {
-          compliance = 96;
-          risk = "Low";
-          status = "Excellent";
-          tempRange = "15.0°C - 22.0°C";
-          humRange = "55% - 65%";
-          events = [
-            { time: "3 mins ago", node: "Shelf Temp B-1", val: "18.2°C", stat: "Optimal" },
-            { time: "1 hour ago", node: "Humidity B-2", val: "62%", stat: "Optimal" }
-          ];
-        } else if (zoneName === 'Shelf C2') {
-          compliance = 82;
-          risk = "Medium";
-          status = "Good";
-          tempRange = "12.0°C - 16.0°C";
-          humRange = "60% - 70%";
-          events = [
-            { time: "15 mins ago", node: "Humidity C-2", val: "78%", stat: "Warning" },
-            { time: "1 hour ago", node: "Temp Sensor C-1", val: "14.5°C", stat: "Optimal" }
-          ];
-        } else { // Cold Storage A
-          compliance = 94;
-          risk = "Low";
-          status = "Excellent";
-          tempRange = "2.0°C - 5.0°C";
-          humRange = "80% - 90%";
-          events = [
-            { time: "5 mins ago", node: "Temp Sensor A-1", val: "3.8°C", stat: "Optimal" },
-            { time: "30 mins ago", node: "Moisture Sensor A-2", val: "85%", stat: "Optimal" },
-            { time: "2 hours ago", node: "Light Sensor A-3", val: "0 Lux", stat: "Optimal" }
-          ];
-        }
+          document.getElementById("zone-compliance-val").textContent = `${compliance}%`;
+          document.getElementById("zone-compliance-status").textContent = status;
+          document.getElementById("zone-risk-status").textContent = risk;
+          document.getElementById("tgt-temp").textContent = `${zone.target_temp_min}°C - ${zone.target_temp_max}°C`;
+          document.getElementById("tgt-humidity").textContent = `${zone.target_humidity_min}% - ${zone.target_humidity_max}%`;
 
-        // Fill HTML values
-        document.getElementById("zone-compliance-val").textContent = `${compliance}%`;
-        document.getElementById("zone-compliance-status").textContent = status;
-        document.getElementById("zone-risk-status").textContent = risk;
-        document.getElementById("tgt-temp").textContent = tempRange;
-        document.getElementById("tgt-humidity").textContent = humRange;
+          const bar = document.getElementById("zone-compliance-bar");
+          const statusVal = document.getElementById("zone-risk-status");
+          setTimeout(() => {
+            bar.style.width = `${compliance}%`;
+            if (compliance < 70) {
+              bar.className = "progress-bar-fill bg-spoiled";
+              statusVal.className = "metric-detail-value text-spoiled";
+            } else if (compliance < 85) {
+              bar.className = "progress-bar-fill bg-warning";
+              statusVal.className = "metric-detail-value text-warning";
+            } else {
+              bar.className = "progress-bar-fill bg-fresh";
+              statusVal.className = "metric-detail-value text-fresh";
+            }
+          }, 100);
 
-        // Apply colors based on compliance index
-        const bar = document.getElementById("zone-compliance-bar");
-        const statusVal = document.getElementById("zone-risk-status");
-        
-        setTimeout(() => {
-          bar.style.width = `${compliance}%`;
-          if (compliance < 70) {
-            bar.className = "progress-bar-fill bg-spoiled";
-            statusVal.className = "metric-detail-value text-spoiled";
-          } else if (compliance < 85) {
-            bar.className = "progress-bar-fill bg-warning";
-            statusVal.className = "metric-detail-value text-warning";
-          } else {
-            bar.className = "progress-bar-fill bg-fresh";
-            statusVal.className = "metric-detail-value text-fresh";
+          const tempIcon = document.getElementById("chk-temp-icon");
+          const tempDesc = document.getElementById("chk-temp-desc");
+          const humIcon = document.getElementById("chk-hum-icon");
+          const humDesc = document.getElementById("chk-hum-desc");
+
+          if (zone.temp_status !== "Optimal") {
+            tempIcon.className = `fa-solid ${zone.temp_status === "Critical" ? "fa-circle-xmark text-spoiled" : "fa-circle-exclamation text-warning"} checklist-checkbox-icon`;
+            tempDesc.textContent = `${zone.temp_status.toUpperCase()}: Zone temperature (${zone.current_temp}°C) is outside ${zone.target_temp_min}°C - ${zone.target_temp_max}°C.`;
           }
-        }, 100);
+          if (zone.humidity_status !== "Optimal") {
+            humIcon.className = `fa-solid ${zone.humidity_status === "Critical" ? "fa-circle-xmark text-spoiled" : "fa-circle-exclamation text-warning"} checklist-checkbox-icon`;
+            humDesc.textContent = `${zone.humidity_status.toUpperCase()}: Relative humidity (${zone.current_humidity}%) is outside ${zone.target_humidity_min}% - ${zone.target_humidity_max}%.`;
+          }
 
-        // Adjust checklist icons based on compliance
-        const tempIcon = document.getElementById("chk-temp-icon");
-        const tempDesc = document.getElementById("chk-temp-desc");
-        const humIcon = document.getElementById("chk-hum-icon");
-        const humDesc = document.getElementById("chk-hum-desc");
+          const events = [
+            { time: "Latest DB Snapshot", node: "Thermal Sensor", val: `${zone.current_temp}°C`, stat: zone.temp_status },
+            { time: "Latest DB Snapshot", node: "Humidity Sensor", val: `${zone.current_humidity}%`, stat: zone.humidity_status },
+            { time: "Latest DB Snapshot", node: "Airflow & Light", val: `${zone.air_circulation} / ${zone.light_exposure}`, stat: "Optimal" }
+          ];
 
-        if (zoneName === 'Cold Storage B') {
-          tempIcon.className = "fa-solid fa-circle-xmark checklist-checkbox-icon text-spoiled";
-          tempDesc.textContent = "CRITICAL: Zone temperature (8.2°C) is above the 5.0°C safety cap.";
-        } else if (zoneName === 'Shelf C2') {
-          humIcon.className = "fa-solid fa-circle-exclamation checklist-checkbox-icon text-warning";
-          humDesc.textContent = "WARNING: Relative humidity (78%) is slightly above the 70% threshold limit.";
+          document.getElementById("sensor-event-logs-body").innerHTML = events.map(evt => {
+            let statClass = evt.stat === "Warning" ? "warning" : evt.stat === "Critical" ? "spoiled" : "fresh";
+            return `
+              <tr>
+                <td>${escapeHtml(evt.time)}</td>
+                <td style="font-weight:600;">${escapeHtml(evt.node)}</td>
+                <td>${escapeHtml(evt.val)}</td>
+                <td><span class="badge-status ${statClass}">${escapeHtml(evt.stat)}</span></td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          console.error("Failed to load storage zone details:", err);
         }
-
-        // Render logs
-        const logBody = document.getElementById("sensor-event-logs-body");
-        logBody.innerHTML = events.map(evt => {
-          let statClass = "fresh";
-          if (evt.stat === "Warning") statClass = "warning";
-          else if (evt.stat === "Critical") statClass = "spoiled";
-
-          return `
-            <tr>
-              <td>${evt.time}</td>
-              <td style="font-weight:600;">${evt.node}</td>
-              <td>${evt.val}</td>
-              <td><span class="badge-status ${statClass}">${evt.stat}</span></td>
-            </tr>
-          `;
-        }).join("");
       });
     </script>
   </body>

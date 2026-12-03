@@ -1,34 +1,58 @@
-# Python virtual environment
-venv/
-.venv/
-env/
-
-# Environment variables / secrets
+# Environment variables and secrets
 .env
+*.env
+*.env.local
+.env.*
+!.env.example
 
-# IDE files
-.vscode/
+# Databases
+*.sqlite
+*.sqlite3
+food_freshness_db.sqlite
 
-# Python cache
+# Python bytecode & environments
+__pycache__/
 **/__pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 *.pyo
 *.pyd
+.venv/
+venv/
+env/
+ENV/
 
-# Large weight files exceeding GitHub's 100MB limit
-ml_model/weights/sam2.1_hiera_small.pt
+# Temporary uploads and outputs
+uploads/*
+!uploads/.gitkeep
+backend/uploads/
+ml_model/outputs/*
+!ml_model/outputs/.gitkeep
+ml_model/debug_*.png
+ml_model/debug_*.jpg
 
 # Large dataset directories
 datasets/
 ml_model/final_dataset/
 
-# Backend uploads folder
-backend/uploads/
-# ML demo generated outputs
-ml_model/debug_rotten_mask.png
-ml_model/outputs/
+# Editor & build files
+*.zip
+*.exe
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+node_modules/
+dist/
+build/
 
-# Environment variables
-.env
-.env.*
-!.env.example
+# Large model checkpoints & local ultralytics cache
+sam2.1_s.pt
+ml_model/weights/sam2.1_hiera_small.pt
+backend/models/*.pt
+ml_model/.ultralytics/
+Ultralytics/
+
+# Local scratch scripts
+scratch/

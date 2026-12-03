@@ -1,1777 +1,394 @@
 <!DOCTYPE html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Food Details - Food Freshness Monitoring</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Food Details - FreshGuard</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Local CSS -->
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+    <link rel="stylesheet" href="css/forms.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
 
     <style>
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+      .details-grid-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+      }
+      @media (max-width: 900px) {
+        .details-grid-layout {
+          grid-template-columns: 1fr;
         }
-
-        body {
-            font-family:
-                Arial,
-                Helvetica,
-                sans-serif;
-
-            background: #f5f7fb;
-            color: #1f2937;
-            min-height: 100vh;
-        }
-
-        /* =====================================================
-           HEADER
-           ===================================================== */
-
-        header {
-            background: #ffffff;
-            border-bottom: 1px solid #e5e7eb;
-
-            padding: 18px 35px;
-
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .logo {
-            font-size: 22px;
-            font-weight: 700;
-            color: #16a34a;
-        }
-
-        .back-btn {
-            border: none;
-            background: #16a34a;
-            color: white;
-
-            padding: 10px 18px;
-
-            border-radius: 8px;
-
-            cursor: pointer;
-
-            font-size: 14px;
-        }
-
-        .back-btn:hover {
-            background: #15803d;
-        }
-
-
-        /* =====================================================
-           MAIN
-           ===================================================== */
-
-        .container {
-            max-width: 1200px;
-
-            margin: 35px auto;
-
-            padding: 0 20px;
-        }
-
-        .page-title {
-            margin-bottom: 25px;
-        }
-
-        .page-title h1 {
-            font-size: 30px;
-            margin-bottom: 8px;
-        }
-
-        .page-title p {
-            color: #6b7280;
-        }
-
-
-        /* =====================================================
-           DETAILS GRID
-           ===================================================== */
-
-        .details-grid {
-            display: grid;
-
-            grid-template-columns:
-                repeat(
-                    auto-fit,
-                    minmax(280px, 1fr)
-                );
-
-            gap: 20px;
-        }
-
-        .card {
-            background: white;
-
-            border-radius: 14px;
-
-            padding: 24px;
-
-            box-shadow:
-                0 4px 15px
-                rgba(0, 0, 0, 0.06);
-
-            border: 1px solid #e5e7eb;
-        }
-
-        .card h2 {
-            font-size: 19px;
-
-            margin-bottom: 20px;
-        }
-
-
-        /* =====================================================
-           INFORMATION ROWS
-           ===================================================== */
-
-        .info-row {
-            display: flex;
-
-            justify-content: space-between;
-
-            gap: 20px;
-
-            padding: 11px 0;
-
-            border-bottom:
-                1px solid #f0f0f0;
-        }
-
-        .info-row:last-child {
-            border-bottom: none;
-        }
-
-        .info-label {
-            color: #6b7280;
-        }
-
-        .info-value {
-            font-weight: 600;
-            text-align: right;
-        }
-
-
-        /* =====================================================
-           STATUS
-           ===================================================== */
-
-        .status {
-            display: inline-block;
-
-            padding: 7px 13px;
-
-            border-radius: 20px;
-
-            font-size: 13px;
-
-            font-weight: 700;
-        }
-
-        .status-fresh {
-            background: #dcfce7;
-            color: #15803d;
-        }
-
-        .status-spoiled {
-            background: #fee2e2;
-            color: #b91c1c;
-        }
-
-        .status-warning {
-            background: #fef3c7;
-            color: #92400e;
-        }
-
-        .status-unknown {
-            background: #e5e7eb;
-            color: #374151;
-        }
-
-
-        /* =====================================================
-           IMAGE SECTION
-           ===================================================== */
-
-        .image-card {
-            margin-top: 25px;
-        }
-
-        .image-wrapper {
-            display: flex;
-
-            gap: 25px;
-
-            flex-wrap: wrap;
-        }
-
-        .image-box {
-            flex: 1;
-
-            min-width: 280px;
-        }
-
-        .image-box h3 {
-            margin-bottom: 12px;
-
-            font-size: 16px;
-        }
-
-        .food-image {
-            width: 100%;
-
-            max-width: 500px;
-
-            max-height: 450px;
-
-            object-fit: contain;
-
-            border-radius: 12px;
-
-            border: 1px solid #e5e7eb;
-
-            background: #f9fafb;
-        }
-
-
-        /* =====================================================
-           ROTTEN ANALYSIS
-           ===================================================== */
-
-        #rottenAnalysis {
-            display: none;
-
-            margin-top: 25px;
-        }
-
-        .rotten-header {
-            display: flex;
-
-            align-items: center;
-
-            justify-content: space-between;
-
-            gap: 15px;
-
-            margin-bottom: 20px;
-        }
-
-        .rotten-header h2 {
-            margin: 0;
-        }
-
-        .critical-badge {
-            background: #fee2e2;
-
-            color: #b91c1c;
-
-            padding: 7px 13px;
-
-            border-radius: 20px;
-
-            font-size: 12px;
-
-            font-weight: 700;
-        }
-
-
-        .rotten-grid {
-            display: grid;
-
-            grid-template-columns:
-                minmax(300px, 1.5fr)
-                minmax(250px, 1fr);
-
-            gap: 25px;
-
-            align-items: start;
-        }
-
-
-        .highlight-container {
-            background: #111827;
-
-            border-radius: 12px;
-
-            padding: 12px;
-
-            text-align: center;
-        }
-
-        .highlight-container img {
-            width: 100%;
-
-            max-height: 500px;
-
-            object-fit: contain;
-
-            border-radius: 8px;
-
-            display: block;
-        }
-
-
-        /* =====================================================
-           ROTTEN METRICS
-           ===================================================== */
-
-        .metrics {
-            display: grid;
-
-            grid-template-columns:
-                repeat(2, 1fr);
-
-            gap: 15px;
-        }
-
-        .metric {
-            background: #f9fafb;
-
-            border: 1px solid #e5e7eb;
-
-            border-radius: 12px;
-
-            padding: 18px;
-
-            text-align: center;
-        }
-
-        .metric-label {
-            display: block;
-
-            color: #6b7280;
-
-            font-size: 13px;
-
-            margin-bottom: 8px;
-        }
-
-        .metric-value {
-            display: block;
-
-            font-size: 25px;
-
-            font-weight: 700;
-        }
-
-        .metric-danger {
-            color: #dc2626;
-        }
-
-        .metric-warning {
-            color: #ea580c;
-        }
-
-
-        /* =====================================================
-           PROGRESS BAR
-           ===================================================== */
-
-        .progress-container {
-            margin-top: 20px;
-        }
-
-        .progress-label {
-            display: flex;
-
-            justify-content: space-between;
-
-            margin-bottom: 8px;
-
-            font-size: 13px;
-        }
-
-        .progress {
-            width: 100%;
-
-            height: 12px;
-
-            background: #e5e7eb;
-
-            border-radius: 10px;
-
-            overflow: hidden;
-        }
-
-        .progress-bar {
-            height: 100%;
-
-            width: 0%;
-
-            background: #dc2626;
-
-            border-radius: 10px;
-
-            transition:
-                width 0.5s ease;
-        }
-
-
-        /* =====================================================
-           LOADING / ERROR
-           ===================================================== */
-
-        .loading {
-            text-align: center;
-
-            padding: 50px;
-
-            color: #6b7280;
-        }
-
-        .error {
-            background: #fee2e2;
-
-            color: #991b1b;
-
-            padding: 18px;
-
-            border-radius: 10px;
-
-            display: none;
-
-            margin-bottom: 20px;
-        }
-
-
-        /* =====================================================
-           RESPONSIVE
-           ===================================================== */
-
-        @media (max-width: 800px) {
-
-            .rotten-grid {
-                grid-template-columns: 1fr;
-            }
-
-            header {
-                padding: 15px 20px;
-            }
-
-            .container {
-                margin-top: 25px;
-            }
-
-            .page-title h1 {
-                font-size: 25px;
-            }
-
-        }
-
+      }
+
+      .food-hero-img-card {
+        position: relative;
+        height: 250px;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        margin-bottom: 1.5rem;
+      }
+
+      .food-hero-img-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .food-hero-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(transparent, rgba(15, 23, 42, 0.7));
+        padding: 1.5rem 1.5rem 1rem;
+        color: white;
+      }
+
+      .recommendation-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .recommendation-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        background-color: var(--bg-app);
+        border-left: 4px solid var(--primary);
+      }
+      .recommendation-item.alert-item {
+        border-left-color: var(--near-spoilage);
+      }
+      .recommendation-item.danger-item {
+        border-left-color: var(--spoiled);
+      }
     </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Dynamic Sidebar Container -->
+      <div id="sidebar-container"></div>
 
-</head>
+      <!-- Main Wrapper -->
+      <div class="main-wrapper">
+        <!-- Dynamic Navbar Header -->
+        <header id="navbar-container"></header>
 
+        <!-- Main Body Content -->
+        <main class="content-body">
+          <div class="controls-bar" style="margin-bottom: 1.5rem;">
+            <button class="btn-fg btn-fg-secondary" onclick="window.location.href='inventory.html'">
+              <i class="fa-solid fa-arrow-left"></i> Back to Inventory
+            </button>
 
-<body>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn-fg btn-fg-primary" id="scan-freshness-btn">
+                <i class="fa-solid fa-camera-retro"></i> Re-Analyze Freshness
+              </button>
+              <button class="btn-fg btn-fg-danger" id="delete-batch-btn">
+                <i class="fa-solid fa-trash-can"></i> Delete Batch
+              </button>
+            </div>
+          </div>
 
-    <!-- =====================================================
-         HEADER
-         ===================================================== -->
+          <!-- Error Alert if food not found -->
+          <div class="card-freshguard text-center" id="error-card" style="display: none; padding: 4rem 2rem;">
+            <i class="fa-solid fa-circle-exclamation text-spoiled" style="font-size: 3.5rem; margin-bottom: 1rem;"></i>
+            <h3 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.5rem;">Batch Record Not Found</h3>
+            <p class="text-muted" style="margin-bottom: 1.5rem;">The requested food item batch is either deleted or the URL parameter is invalid.</p>
+            <button class="btn-fg btn-fg-primary" onclick="window.location.href='inventory.html'">Go to Inventory</button>
+          </div>
 
-    <header>
-
-        <div class="logo">
-            🍎 Food Freshness Monitor
-        </div>
-
-        <button
-            class="back-btn"
-            onclick="goBack()"
-        >
-            ← Back
-        </button>
-
-    </header>
-
-
-    <!-- =====================================================
-         MAIN
-         ===================================================== -->
-
-    <main class="container">
-
-
-        <div class="page-title">
-
-            <h1>
-                Food Details
-            </h1>
-
-            <p>
-                AI-powered food freshness and
-                rotten-area analysis
-            </p>
-
-        </div>
-
-
-        <!-- ERROR -->
-
-        <div
-            id="errorMessage"
-            class="error"
-        ></div>
-
-
-        <!-- LOADING -->
-
-        <div
-            id="loading"
-            class="loading"
-        >
-            Loading food details...
-        </div>
-
-
-        <!-- =================================================
-             CONTENT
-             ================================================= -->
-
-        <div
-            id="foodContent"
-            style="display:none;"
-        >
-
-
-            <!-- =================================================
-                 BASIC INFORMATION
-                 ================================================= -->
-
-            <div class="details-grid">
-
-
-                <!-- FOOD INFORMATION -->
-
-                <div class="card">
-
-                    <h2>
-                        Food Information
-                    </h2>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Food
-                        </span>
-
-                        <span
-                            id="foodName"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Category
-                        </span>
-
-                        <span
-                            id="category"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Batch Number
-                        </span>
-
-                        <span
-                            id="batchNumber"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Quantity
-                        </span>
-
-                        <span
-                            id="quantity"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Manufacture Date
-                        </span>
-
-                        <span
-                            id="manufactureDate"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Expiry Date
-                        </span>
-
-                        <span
-                            id="expiryDate"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
+          <!-- Food Details Container -->
+          <div class="details-grid-layout" id="details-view-container">
+            <!-- Left Side: Profile & Environmental Parameters -->
+            <div>
+              <!-- Food Image Card -->
+              <div class="food-hero-img-card">
+                <img id="food-detail-img" src="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&q=80&w=600" alt="Food Image">
+                <div class="food-hero-overlay">
+                  <span class="badge-status fresh" id="food-detail-badge" style="margin-bottom: 6px;">Fresh</span>
+                  <h3 id="food-detail-name" style="font-family: var(--font-heading); font-weight: 700; font-size: 1.5rem; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">Fresh Fuji Apples</h3>
                 </div>
+              </div>
 
-
-                <!-- AI PREDICTION -->
-
-                <div class="card">
-
-                    <h2>
-                        🤖 AI Prediction
-                    </h2>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Detected Food
-                        </span>
-
-                        <span
-                            id="predictedFood"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Freshness Status
-                        </span>
-
-                        <span
-                            id="freshnessStatus"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Confidence
-                        </span>
-
-                        <span
-                            id="confidence"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Freshness Score
-                        </span>
-
-                        <span
-                            id="freshnessScore"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
-
-                    <div class="info-row">
-
-                        <span class="info-label">
-                            Prediction Date
-                        </span>
-
-                        <span
-                            id="predictionDate"
-                            class="info-value"
-                        >
-                            -
-                        </span>
-
-                    </div>
-
+              <!-- Metadata attributes -->
+              <div class="card-freshguard" style="margin-bottom: 1.5rem;">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">Product Information</h4>
+                <div class="details-metrics-grid" style="margin-top: 0;">
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Batch ID</span>
+                    <div class="metric-detail-value"><code id="meta-batch">AP501</code></div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Category</span>
+                    <div class="metric-detail-value" id="meta-category">Fruits</div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Quantity</span>
+                    <div class="metric-detail-value" id="meta-quantity">120 Units</div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Packaging Type</span>
+                    <div class="metric-detail-value" id="meta-packaging">Crate / Loose</div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Purchase Date</span>
+                    <div class="metric-detail-value" id="meta-purchase">2026-08-05</div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Storage Location</span>
+                    <div class="metric-detail-value" id="meta-location">Cold Storage A</div>
+                  </div>
                 </div>
+              </div>
 
+              <!-- Environment parameters -->
+              <div class="card-freshguard">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">Storage Environmental Logs</h4>
+                <div class="details-metrics-grid" style="margin-top: 0;">
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Temperature</span>
+                    <div class="metric-detail-value"><i class="fa-solid fa-temperature-half text-muted"></i> <span id="env-temp">3.8°C</span></div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Humidity</span>
+                    <div class="metric-detail-value"><i class="fa-solid fa-droplet text-muted"></i> <span id="env-humidity">85%</span></div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Air Circulation</span>
+                    <div class="metric-detail-value"><i class="fa-solid fa-wind text-fresh"></i> <span id="env-air">Optimal</span></div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Light Exposure</span>
+                    <div class="metric-detail-value"><i class="fa-solid fa-sun text-warning"></i> <span id="env-light">None</span></div>
+                  </div>
+                </div>
+              </div>
             </div>
 
+            <!-- Right Side: AI Freshness Analytics -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
 
-            <!-- =================================================
-                 ORIGINAL IMAGE
-                 ================================================= -->
+              <!-- Circular Freshness Gauge -->
+              <div class="card-freshguard text-center">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.5rem;">Freshness Diagnostics</h4>
 
-            <div
-                class="card image-card"
-            >
-
-                <h2>
-                    📷 Food Image
-                </h2>
-
-
-                <div
-                    class="image-box"
-                >
-
-                    <img
-                        id="originalImage"
-                        class="food-image"
-                        src=""
-                        alt="Food image"
-                    >
-
+                <div class="score-circle-container">
+                  <svg class="score-circle-svg">
+                    <circle class="score-circle-bg" cx="90" cy="90" r="84"></circle>
+                    <circle class="score-circle-bar" id="details-score-circle" cx="90" cy="90" r="84"></circle>
+                  </svg>
+                  <div class="score-circle-text">
+                    <span class="score-circle-number" id="details-score-val">0%</span>
+                    <span class="score-circle-label">Freshness</span>
+                  </div>
                 </div>
 
-            </div>
-
-
-            <!-- =================================================
-                 ROTTEN AREA ANALYSIS
-                 ================================================= -->
-
-            <div
-                id="rottenAnalysis"
-                class="card"
-            >
-
-                <div class="rotten-header">
-
-                    <h2>
-                        🔴 Rotten Area Analysis
-                    </h2>
-
-                    <span
-                        class="critical-badge"
-                    >
-                        SPOILED DETECTED
-                    </span>
-
+                <div class="details-metrics-grid" style="margin-top: 1rem;">
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Spoilage Probability</span>
+                    <div class="metric-detail-value" id="ai-spoilage">4%</div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Quality Score</span>
+                    <div class="metric-detail-value" id="ai-quality">92%</div>
+                  </div>
                 </div>
 
-
-                <div class="rotten-grid">
-
-
-                    <!-- HIGHLIGHTED IMAGE -->
-
-                    <div>
-
-                        <h3
-                            style="
-                                margin-bottom:12px;
-                                font-size:16px;
-                            "
-                        >
-                            AI Highlighted Image
-                        </h3>
-
-
-                        <div
-                            class="highlight-container"
-                        >
-
-                            <img
-                                id="rottenHighlightImage"
-                                src=""
-                                alt="AI detected rotten areas"
-                            >
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- METRICS -->
-
-                    <div>
-
-                        <div
-                            class="metrics"
-                        >
-
-
-                            <div class="metric">
-
-                                <span
-                                    class="metric-label"
-                                >
-                                    Rotten Area
-                                </span>
-
-                                <span
-                                    id="rottenPercentage"
-                                    class="metric-value metric-danger"
-                                >
-                                    0%
-                                </span>
-
-                            </div>
-
-
-                            <div class="metric">
-
-                                <span
-                                    class="metric-label"
-                                >
-                                    Rotten Regions
-                                </span>
-
-                                <span
-                                    id="rottenRegions"
-                                    class="metric-value metric-danger"
-                                >
-                                    0
-                                </span>
-
-                            </div>
-
-
-                            <div class="metric">
-
-                                <span
-                                    class="metric-label"
-                                >
-                                    AI Confidence
-                                </span>
-
-                                <span
-                                    id="rottenConfidence"
-                                    class="metric-value metric-warning"
-                                >
-                                    0%
-                                </span>
-
-                            </div>
-
-
-                            <div class="metric">
-
-                                <span
-                                    class="metric-label"
-                                >
-                                    Status
-                                </span>
-
-                                <span
-                                    id="rottenStatus"
-                                    class="metric-value metric-danger"
-                                    style="
-                                        font-size:18px;
-                                    "
-                                >
-                                    Spoiled
-                                </span>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- PROGRESS -->
-
-                        <div
-                            class="progress-container"
-                        >
-
-                            <div
-                                class="progress-label"
-                            >
-
-                                <span>
-                                    Estimated Rotten Area
-                                </span>
-
-                                <span
-                                    id="rottenProgressText"
-                                >
-                                    0%
-                                </span>
-
-                            </div>
-
-
-                            <div
-                                class="progress"
-                            >
-
-                                <div
-                                    id="rottenProgressBar"
-                                    class="progress-bar"
-                                ></div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
+                <div class="metric-detail-item" style="margin-top: 1rem; background-color: var(--bg-app);">
+                  <span class="metric-detail-label" style="display: block; margin-bottom: 0.5rem;">Estimated Remaining Shelf Life</span>
+                  <div class="metric-detail-value" style="font-size: 1.5rem; color: var(--primary);" id="ai-shelflife">10 Days</div>
                 </div>
+              </div>
+
+              <!-- Recommendation rules -->
+              <div class="card-freshguard">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">AI Recommendations</h4>
+                <ul class="recommendation-list" id="recommendations-box">
+                  <!-- Injected dynamically -->
+                </ul>
+              </div>
+
+              <!-- Historical checkups -->
+              <div class="card-freshguard">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">Analysis Scanning History</h4>
+                <div class="fg-table-wrapper">
+                  <table class="fg-table" style="font-size: 0.8rem;">
+                    <thead>
+                      <tr>
+                        <th>Date Time</th>
+                        <th>Type</th>
+                        <th>Score</th>
+                        <th>Result</th>
+                      </tr>
+                    </thead>
+                    <tbody id="history-logs-body">
+                      <!-- Injected dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
             </div>
+          </div>
+        </main>
+      </div>
+    </div>
 
-
-            <!-- =================================================
-                 NO ROTTEN AREA MESSAGE
-                 ================================================= -->
-
-            <div
-                id="noRottenAnalysis"
-                class="card"
-                style="
-                    display:none;
-                    margin-top:25px;
-                "
-            >
-
-                <h2>
-                    ✅ No Rotten Area Analysis
-                </h2>
-
-                <p
-                    style="
-                        color:#6b7280;
-                        margin-top:10px;
-                    "
-                >
-                    The food was not classified as
-                    spoiled, so rotten-area highlighting
-                    was not generated.
-                </p>
-
-            </div>
-
-
-        </div>
-
-    </main>
-
-
-    <!-- =====================================================
-         JAVASCRIPT
-         ===================================================== -->
+    <!-- Core Scripts -->
+    <script src="js/mock-data.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/main.js"></script>
 
     <script>
+      document.addEventListener("DOMContentLoaded", async () => {
+        const user = await Auth.ready();
+        if (!user) return;
 
-        /* =====================================================
-           CONFIGURATION
-           ===================================================== */
+        const urlParams = new URLSearchParams(window.location.search);
+        const foodId = urlParams.get('id');
 
-        const BACKEND_URL =
-            "http://127.0.0.1:8000";
-
-
-        /* =====================================================
-           BACK BUTTON
-           ===================================================== */
-
-        function goBack() {
-
-            if (
-                document.referrer &&
-                document.referrer !== window.location.href
-            ) {
-
-                window.history.back();
-
-            } else {
-
-                window.location.href =
-                    "inventory.html";
-
-            }
-
+        if (!foodId) {
+          showError();
+          return;
         }
 
+        try {
+          const [item, predictions] = await Promise.all([
+            API.getFoodItem(foodId),
+            API.getPredictions(foodId)
+          ]);
 
-        /* =====================================================
-           SAFE TEXT
-           ===================================================== */
+          renderFoodDetails(item, predictions);
 
-        function setText(
-            id,
-            value
-        ) {
+          document.getElementById("scan-freshness-btn").addEventListener("click", () => {
+            window.location.href = `freshness-analysis.html?inventory_id=${encodeURIComponent(item.id)}&category=${encodeURIComponent(item.category)}&name=${encodeURIComponent(item.name)}`;
+          });
 
-            const element =
-                document.getElementById(id);
-
-            if (!element) {
-                return;
+          document.getElementById("delete-batch-btn").addEventListener("click", async () => {
+            if (confirm(`Are you sure you want to delete the food record "${item.name}"?`)) {
+              await API.deleteFood(item.id);
+              alert("Record deleted successfully.");
+              window.location.href = "inventory.html";
             }
+          });
+        } catch (err) {
+          showError();
+        }
+      });
 
-            element.textContent =
-                value ?? "-";
+      function showError() {
+        document.getElementById("details-view-container").style.display = "none";
+        document.getElementById("error-card").style.display = "block";
+      }
+
+      const CATEGORY_IMAGE_URLS = {
+        "Fruits": "https://images.unsplash.com/photo-1619546813926-a78fa6372cd2?auto=format&fit=crop&q=80&w=600",
+        "Vegetables": "https://images.unsplash.com/photo-1566393028639-d108a42c46a7?auto=format&fit=crop&q=80&w=600",
+        "Dairy Products": "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&q=80&w=600",
+        "Meat & Poultry": "https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&q=80&w=600",
+        "Seafood": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&q=80&w=600",
+        "Bakery Products": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&q=80&w=600",
+        "Packaged Foods": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=600",
+        "Beverages": "https://images.unsplash.com/photo-1621263764928-df1444c5e859?auto=format&fit=crop&q=80&w=600"
+      };
+
+      function renderFoodDetails(item, predictions) {
+        const scoreVal = item.freshnessScore != null ? Math.round(item.freshnessScore) : 0;
+        const spoilageProb = item.status === "Spoiled" ? 100 : (item.status === "Not Scanned" ? 0 : Math.max(0, 100 - scoreVal));
+
+        document.getElementById("food-detail-name").textContent = item.name;
+        document.getElementById("meta-batch").textContent = item.batchId;
+        document.getElementById("meta-category").textContent = item.category;
+        document.getElementById("meta-quantity").textContent = `${item.quantity} Units`;
+        document.getElementById("meta-packaging").textContent = item.packagingType || "Standard";
+        document.getElementById("meta-purchase").textContent = item.purchaseDate || "N/A";
+        document.getElementById("meta-location").textContent = item.storageLocation || "Cold Storage A";
+
+        document.getElementById("env-temp").textContent = item.temperature != null ? `${item.temperature}°C` : "Not Set";
+        document.getElementById("env-humidity").textContent = item.humidity != null ? `${item.humidity}%` : "Not Set";
+        document.getElementById("env-air").textContent = "Monitored";
+        document.getElementById("env-light").textContent = "Controlled";
+
+        document.getElementById("ai-spoilage").textContent = item.freshnessScore != null ? `${spoilageProb}%` : "N/A";
+        document.getElementById("ai-quality").textContent = item.freshnessScore != null ? `${item.confidence}% conf.` : "Not Scanned";
+        document.getElementById("ai-shelflife").textContent = item.shelfLifeRemainingDays != null ? `${item.shelfLifeRemainingDays} Days` : "Not Set";
+
+        const heroImg = item.rotten_output_url || CATEGORY_IMAGE_URLS[item.category] || CATEGORY_IMAGE_URLS["Packaged Foods"];
+        document.getElementById("food-detail-img").src = heroImg;
+
+        const badge = document.getElementById("food-detail-badge");
+        badge.textContent = item.status;
+        badge.className = `badge-status ${item.status.toLowerCase().replace(" ", "-")}`;
+
+        document.getElementById("details-score-val").textContent = item.freshnessScore != null ? `${scoreVal}%` : "N/A";
+
+        setTimeout(() => {
+          const circle = document.getElementById("details-score-circle");
+          if (circle) {
+            const maxVal = 527.7;
+            circle.style.strokeDashoffset = maxVal - (scoreVal / 100) * maxVal;
+            if (scoreVal >= 80) circle.style.stroke = "var(--primary)";
+            else if (scoreVal >= 65) circle.style.stroke = "var(--warning)";
+            else if (scoreVal >= 50) circle.style.stroke = "var(--near-spoilage)";
+            else circle.style.stroke = "var(--spoiled)";
+          }
+        }, 100);
+
+        const recsBox = document.getElementById("recommendations-box");
+        let recItems = [];
+        if (item.status === "Not Scanned") {
+          recItems.push({ icon: "fa-camera-retro", text: "No AI freshness scan recorded yet. Click 'Re-Analyze Freshness' to scan an image.", alert: true });
+        } else if (item.status === "Fresh") {
+          recItems.push({ icon: "fa-circle-check", text: "Storage conditions are optimal. Maintain current settings.", alert: false });
+          if (item.rotten_regions > 0) {
+            recItems.push({ icon: "fa-circle-info", text: `Detected ${item.rotten_regions} minor spot(s) (${item.rotten_area_percent}% area). Monitor closely.`, alert: true });
+          }
+        } else if (item.status === "Warning" || item.status === "Near Spoilage") {
+          recItems.push({ icon: "fa-triangle-exclamation", text: "Approaching spoilage. Prioritize dispatch or markdown.", alert: true });
+        } else if (item.status === "Spoiled") {
+          recItems.push({ icon: "fa-skull-crossbones", text: `Spoiled (${item.rotten_regions} rotten regions, ${item.rotten_area_percent}% area). Discard and sanitize storage bin.`, danger: true });
         }
 
+        recsBox.innerHTML = recItems.map(rec => {
+          let itemClass = rec.alert ? "alert-item" : rec.danger ? "danger-item" : "";
+          let iconColor = rec.alert ? "var(--near-spoilage)" : rec.danger ? "var(--spoiled)" : "var(--primary)";
+          return `
+            <li class="recommendation-item ${itemClass}">
+              <i class="fa-solid ${rec.icon}" style="color: ${iconColor}; font-size: 1.15rem; margin-top: 2px;"></i>
+              <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-main);">${escapeHtml(rec.text)}</span>
+            </li>
+          `;
+        }).join("");
 
-        /* =====================================================
-           STATUS CLASS
-           ===================================================== */
-
-        function getStatusClass(
-            status
-        ) {
-
-            const normalized =
-                String(
-                    status || ""
-                ).toLowerCase();
-
-            if (
-                normalized === "fresh" ||
-                normalized === "good"
-            ) {
-
-                return "status status-fresh";
-
-            }
-
-            if (
-                normalized === "spoiled"
-            ) {
-
-                return "status status-spoiled";
-
-            }
-
-            if (
-                normalized === "warning" ||
-                normalized === "near spoilage" ||
-                normalized === "acceptable"
-            ) {
-
-                return "status status-warning";
-
-            }
-
-            return "status status-unknown";
-
+        const logBody = document.getElementById("history-logs-body");
+        if (!predictions || predictions.length === 0) {
+          logBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color: var(--text-muted); padding: 1rem;">No AI scans recorded for this batch yet.</td></tr>`;
+          return;
         }
-
-
-        /* =====================================================
-           SHOW ROTTEN ANALYSIS
-           ===================================================== */
-
-        function showRottenAnalysis(
-            result
-        ) {
-
-            const rottenContainer =
-                document.getElementById(
-                    "rottenAnalysis"
-                );
-
-            const noRottenContainer =
-                document.getElementById(
-                    "noRottenAnalysis"
-                );
-
-            const highlightImage =
-                document.getElementById(
-                    "rottenHighlightImage"
-                );
-
-
-            const status =
-                String(
-                    result.freshness_status ||
-                    ""
-                ).trim();
-
-
-            const rottenUrl =
-    result.rotten_output_url || null;
-
-
-            /*
-             * Only show the highlighted rotten
-             * image when the API actually
-             * returned one.
-             */
-
-            if (
-                status.toLowerCase() === "spoiled" &&
-                rottenUrl
-            ) {
-
-                rottenContainer.style.display =
-                    "block";
-
-                noRottenContainer.style.display =
-                    "none";
-
-
-                /* -----------------------------------------
-                   Highlighted image
-                   ----------------------------------------- */
-
-                highlightImage.src =
-                    BACKEND_URL +
-                    rottenUrl +
-                    "?t=" +
-                    Date.now();
-
-
-                /* -----------------------------------------
-                   Metrics
-                   ----------------------------------------- */
-
-                const rottenPercentage =
-                    Number(
-                        result.rotten_area_percent ||
-                        0
-                    );
-
-
-                const rottenRegions =
-                    Number(
-                        result.rotten_regions ||
-                        0
-                    );
-
-
-                const confidence =
-                    Number(
-                        result.confidence ||
-                        0
-                    ) * 100;
-
-
-                setText(
-                    "rottenPercentage",
-                    rottenPercentage.toFixed(2) + "%"
-                );
-
-
-                setText(
-                    "rottenRegions",
-                    rottenRegions
-                );
-
-
-                setText(
-                    "rottenConfidence",
-                    confidence.toFixed(2) + "%"
-                );
-
-
-                setText(
-                    "rottenStatus",
-                    status
-                );
-
-
-                setText(
-                    "rottenProgressText",
-                    rottenPercentage.toFixed(2) + "%"
-                );
-
-
-                /* -----------------------------------------
-                   Progress bar
-                   ----------------------------------------- */
-
-                const progressBar =
-                    document.getElementById(
-                        "rottenProgressBar"
-                    );
-
-
-                /*
-                 * Keep progress visually capped
-                 * at 100%.
-                 */
-
-                const progress =
-                    Math.max(
-                        0,
-                        Math.min(
-                            100,
-                            rottenPercentage
-                        )
-                    );
-
-
-                progressBar.style.width =
-                    progress + "%";
-
-
-                /* -----------------------------------------
-                   Image error handling
-                   ----------------------------------------- */
-
-                highlightImage.onerror =
-                    function () {
-
-                        console.error(
-                            "Could not load rotten image:",
-                            highlightImage.src
-                        );
-
-                        rottenContainer.style.display =
-                            "none";
-
-                        noRottenContainer.style.display =
-                            "block";
-
-                    };
-
-
-            } else {
-
-                rottenContainer.style.display =
-                    "none";
-
-                noRottenContainer.style.display =
-                    "block";
-
-            }
-
-        }
-
-
-        /* =====================================================
-           DISPLAY INVENTORY DATA
-           ===================================================== */
-
-        function displayFoodDetails(
-            data
-        ) {
-
-            /* -----------------------------------------
-               Basic information
-               ----------------------------------------- */
-
-            setText(
-                "foodName",
-                data.food_name
-            );
-
-
-            setText(
-                "category",
-                data.category
-            );
-
-
-            setText(
-                "batchNumber",
-                data.batch_number
-            );
-
-
-            setText(
-                "quantity",
-                data.quantity
-            );
-
-
-            setText(
-                "manufactureDate",
-                data.manufacture_date
-            );
-
-
-            setText(
-                "expiryDate",
-                data.expiry_date
-            );
-
-
-            /* -----------------------------------------
-               AI prediction
-               ----------------------------------------- */
-
-            setText(
-                "predictedFood",
-                data.predicted_food_category ||
-                "Not Scanned"
-            );
-
-
-            const statusElement =
-                document.getElementById(
-                    "freshnessStatus"
-                );
-
-
-            const status =
-                data.freshness_status ||
-                "Not Scanned";
-
-
-            statusElement.textContent =
-                status;
-
-
-            statusElement.className =
-                getStatusClass(
-                    status
-                );
-
-
-            /* -----------------------------------------
-               Confidence
-               ----------------------------------------- */
-
-            const confidence =
-                Number(
-                    data.confidence || 0
-                );
-
-
-            setText(
-                "confidence",
-                (confidence * 100).toFixed(2) + "%"
-            );
-
-
-            /* -----------------------------------------
-               Freshness score
-               ----------------------------------------- */
-
-            if (
-                data.freshness_score !== null &&
-                data.freshness_score !== undefined
-            ) {
-
-                setText(
-                    "freshnessScore",
-                    Number(
-                        data.freshness_score
-                    ).toFixed(2) + "%"
-                );
-
-            } else {
-
-                setText(
-                    "freshnessScore",
-                    "-"
-                );
-
-            }
-
-
-            /* -----------------------------------------
-               Prediction date
-               ----------------------------------------- */
-
-            setText(
-                "predictionDate",
-                data.prediction_date ||
-                "-"
-            );
-
-
-            /* -----------------------------------------
-               Original image
-               ----------------------------------------- */
-
-            if (
-                data.image_path
-            ) {
-
-                let imagePath =
-                    String(
-                        data.image_path
-                    )
-                    .replace(
-                        /\\/g,
-                        "/"
-                    );
-
-
-                /*
-                 * If database stores:
-                 *
-                 * uploads/apple.jpg
-                 *
-                 * convert it to:
-                 *
-                 * http://127.0.0.1:8000/uploads/apple.jpg
-                 */
-
-                if (
-                    imagePath.startsWith(
-                        "uploads/"
-                    )
-                ) {
-
-                    const originalImage =
-                        document.getElementById(
-                            "originalImage"
-                        );
-
-
-                    originalImage.src =
-                        BACKEND_URL +
-                        "/" +
-                        imagePath +
-                        "?t=" +
-                        Date.now();
-
-                }
-
-            }
-
-        }
-
-
-        /* =====================================================
-           LOAD INVENTORY DETAILS
-           ===================================================== */
-
-        async function loadFoodDetails() {
-
-            const loading =
-                document.getElementById(
-                    "loading"
-                );
-
-            const content =
-                document.getElementById(
-                    "foodContent"
-                );
-
-            const error =
-                document.getElementById(
-                    "errorMessage"
-                );
-
-
-            try {
-
-                /* -----------------------------------------
-                   Get inventory ID
-                   ----------------------------------------- */
-
-                const params =
-                    new URLSearchParams(
-                        window.location.search
-                    );
-
-
-                const inventoryId =
-                    params.get(
-                        "id"
-                    ) ||
-                    params.get(
-                        "inventory_id"
-                    );
-
-
-                if (!inventoryId) {
-
-                    throw new Error(
-                        "Inventory ID was not provided in the URL."
-                    );
-
-                }
-
-
-                /* -----------------------------------------
-                   Fetch inventory
-                   ----------------------------------------- */
-
-                const response =
-                    await fetch(
-                        `${BACKEND_URL}/inventory/${inventoryId}`
-                    );
-
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        `Failed to load inventory. HTTP ${response.status}`
-                    );
-
-                }
-
-
-                const data =
-                    await response.json();
-
-
-                console.log(
-                    "Inventory details:",
-                    data
-                );
-
-
-                /* -----------------------------------------
-                   Display data
-                   ----------------------------------------- */
-
-                displayFoodDetails(
-                    data
-                );
-
-
-                /* -----------------------------------------
-                   Rotten analysis
-                   -----------------------------------------
-
-                   IMPORTANT:
-
-                   /inventory/{id} currently returns
-                   the prediction information but does
-                   not return rotten_output_url.
-
-                   Therefore we use the known FastAPI
-                   output location when the item is
-                   spoiled.
-
-                ----------------------------------------- */
-
-                if (
-                    String(
-                        data.freshness_status || ""
-                    ).toLowerCase() ===
-                    "spoiled"
-                ) {
-
-                    const rottenResult = {
-
-    freshness_status:
-        data.freshness_status,
-
-    confidence:
-        data.confidence,
-
-    rotten_area_percent:
-        Number(data.rotten_area_percent || 0),
-
-    rotten_regions:
-        Number(data.rotten_regions || 0),
-
-    rotten_output_url:
-        data.rotten_output_url || null,
-
-    rotten_mask_url:
-        data.rotten_mask_url || null
-};
-
-
-                    showRottenAnalysis(
-                        rottenResult
-                    );
-
-                } else {
-
-                    showRottenAnalysis({
-                        freshness_status:
-                            data.freshness_status
-                    });
-
-                }
-
-
-                /* -----------------------------------------
-                   Show page
-                   ----------------------------------------- */
-
-                loading.style.display =
-                    "none";
-
-                content.style.display =
-                    "block";
-
-
-            } catch (err) {
-
-                console.error(
-                    err
-                );
-
-
-                loading.style.display =
-                    "none";
-
-
-                error.style.display =
-                    "block";
-
-
-                error.textContent =
-                    err.message ||
-                    "Unable to load food details.";
-
-            }
-
-        }
-
-
-        /* =====================================================
-           DIRECT PREDICTION SUPPORT
-           ===================================================== */
-
-        async function predictFoodImage(
-            imageFile,
-            inventoryId
-        ) {
-
-            const formData =
-                new FormData();
-
-
-            formData.append(
-                "file",
-                imageFile
-            );
-
-
-            try {
-
-                const response =
-                    await fetch(
-                        `${BACKEND_URL}/predict?inventory_id=${inventoryId}`,
-                        {
-                            method: "POST",
-                            body: formData
-                        }
-                    );
-
-
-                const result =
-                    await response.json();
-
-
-                console.log(
-                    "Prediction result:",
-                    result
-                );
-
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        result.error ||
-                        "Prediction failed"
-                    );
-
-                }
-
-
-                /*
-                 * Show rotten analysis
-                 * immediately after prediction.
-                 */
-
-                showRottenAnalysis(
-                    result
-                );
-
-
-                return result;
-
-
-            } catch (error) {
-
-                console.error(
-                    "Prediction error:",
-                    error
-                );
-
-
-                const errorElement =
-                    document.getElementById(
-                        "errorMessage"
-                    );
-
-
-                errorElement.style.display =
-                    "block";
-
-
-                errorElement.textContent =
-                    error.message;
-
-
-                return null;
-
-            }
-
-        }
-
-
-        /* =====================================================
-           INITIALIZE
-           ===================================================== */
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            function () {
-
-                loadFoodDetails();
-
-            }
-        );
-
+        logBody.innerHTML = predictions.map(p => {
+          const dt = (p.predicted_at || "").replace("T", " ").slice(0, 19);
+          const sc = p.freshness_score != null ? `${p.freshness_score}%` : "N/A";
+          return `
+            <tr style="cursor:pointer;" onclick="window.location.href='freshness-details.html?prediction_id=${encodeURIComponent(p.prediction_id)}'">
+              <td>${escapeHtml(dt)}</td>
+              <td>${escapeHtml(p.food_category)} (${p.rotten_regions} spots, ${p.rotten_area_percent}%)</td>
+              <td style="font-weight: 600;">${sc}</td>
+              <td><span class="badge-status ${p.freshness_status.toLowerCase().replace(" ", "-")}">${escapeHtml(p.freshness_status)}</span></td>
+            </tr>
+          `;
+        }).join("");
+      }
     </script>
-
-
-</body>
-
+  </body>
 </html>

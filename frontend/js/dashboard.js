@@ -1,1406 +1,320 @@
-// ==========================================================
-// FreshGuard Dashboard
-// Fully connected to FastAPI + PostgreSQL
-// ==========================================================
-
-const API_BASE_URL = "http://127.0.0.1:8000";
-
-let dashboardCharts = {};
-
-
-// ==========================================================
-// PAGE LOAD
-// ==========================================================
+// FreshGuard Dashboard Controller (Real Backend Data Only)
 
 document.addEventListener("DOMContentLoaded", async () => {
+  const user = await Auth.ready();
+  if (!user) return;
 
-    // ------------------------------------------------------
-    // User greeting
-    // ------------------------------------------------------
+  const titleEl = document.getElementById("welcome-title");
+  if (titleEl) {
+    const hours = new Date().getHours();
+    let salutation = "Good Morning";
+    if (hours >= 12 && hours < 17) salutation = "Good Afternoon";
+    if (hours >= 17) salutation = "Good Evening";
+    titleEl.textContent = `${salutation}, ${user.full_name || "User"}`;
+  }
 
-    let user = null;
+  try {
+    const [summary, foods, alerts] = await Promise.all([
+      API.getDashboardSummary(),
+      API.getFoods(),
+      API.getAlerts(),
+    ]);
 
-    try {
-        if (typeof MockStore !== "undefined") {
-            user = MockStore.getCurrentUser();
-        }
-    } catch (error) {
-        console.warn("MockStore unavailable:", error);
+    populateSummaryCards(summary);
+    populateActivityLog(alerts);
+
+    let analytics = null;
+    if (["Retail Manager", "Food Quality Inspector", "Administrator"].includes(user.role)) {
+      try {
+        analytics = await API.getAnalytics();
+      } catch (_e) {
+        analytics = null;
+      }
     }
-
-    const titleEl =
-        document.getElementById("welcome-title");
-
-    if (titleEl) {
-
-        const hours =
-            new Date().getHours();
-
-        let salutation =
-            "Good Morning";
-
-        if (
-            hours >= 12 &&
-            hours < 17
-        ) {
-            salutation =
-                "Good Afternoon";
-        }
-
-        if (hours >= 17) {
-            salutation =
-                "Good Evening";
-        }
-
-        const name =
-            user?.name || "User";
-
-        titleEl.textContent =
-            `${salutation}, ${name}`;
+    renderDashboardCharts(summary, foods, analytics);
+    populateStorageDiagnostics(analytics, alerts);
+  } catch (err) {
+    console.error("Dashboard load error:", err);
+    const activityList = document.getElementById("dashboard-activity-list");
+    if (activityList) {
+      activityList.innerHTML = `<div style="color: var(--spoiled); font-size: 0.85rem;">Failed to load dashboard data: ${escapeHtml(err.message)}</div>`;
     }
-
-
-    // ------------------------------------------------------
-    // Load everything from backend
-    // ------------------------------------------------------
-
-    await loadDashboard();
-
-
-    // ------------------------------------------------------
-    // Load backend alerts
-    // ------------------------------------------------------
-
-    await loadDashboardAlerts();
+  }
 });
 
-
-// ==========================================================
-// MAIN DASHBOARD LOADER
-// ==========================================================
-
-async function loadDashboard() {
-
-    try {
-
-        const [
-            summaryResponse,
-            analyticsResponse
-        ] = await Promise.all([
-
-            fetch(
-                `${API_BASE_URL}/dashboard/summary`
-            ),
-
-            fetch(
-                `${API_BASE_URL}/dashboard/analytics`
-            )
-        ]);
-
-
-        if (!summaryResponse.ok) {
-            throw new Error(
-                "Failed to load dashboard summary"
-            );
-        }
-
-        if (!analyticsResponse.ok) {
-            throw new Error(
-                "Failed to load dashboard analytics"
-            );
-        }
-
-
-        const summary =
-            await summaryResponse.json();
-
-        const analytics =
-            await analyticsResponse.json();
-
-
-        // --------------------------------------------------
-        // Update statistics
-        // --------------------------------------------------
-
-        updateDashboardStats(
-            summary
-        );
-
-
-        // --------------------------------------------------
-        // Render real charts
-        // --------------------------------------------------
-
-        renderDashboardCharts(
-            analytics
-        );
-
-
-    } catch (error) {
-
-        console.error(
-            "Dashboard loading error:",
-            error
-        );
-
-        showDashboardError(
-            error.message
-        );
-    }
+function populateSummaryCards(summary) {
+  document.getElementById("stat-total-items").textContent = summary.total_items ?? 0;
+  document.getElementById("stat-fresh-items").textContent = summary.fresh_items ?? 0;
+  document.getElementById("stat-warning-items").textContent =
+    (summary.near_spoilage_items ?? 0) + (summary.acceptable_items ?? 0);
+  document.getElementById("stat-spoiled-items").textContent = summary.spoiled_items ?? 0;
+  document.getElementById("stat-avg-freshness").textContent = `${summary.average_freshness ?? 0}%`;
+  document.getElementById("stat-avg-shelf-life").textContent = `${summary.average_shelf_life ?? 0}d`;
 }
 
-
-// ==========================================================
-// UPDATE STAT CARDS
-// ==========================================================
-
-function updateDashboardStats(summary) {
-
-    setText(
-        "stat-total-items",
-        summary.total_items ?? 0
-    );
-
-
-    setText(
-        "stat-fresh-items",
-        summary.fresh_items ?? 0
-    );
-
-
-    const warningCount =
-        (summary.good_items ?? 0) +
-        (summary.acceptable_items ?? 0) +
-        (summary.near_spoilage_items ?? 0);
-
-
-    setText(
-        "stat-warning-items",
-        warningCount
-    );
-
-
-    setText(
-        "stat-spoiled-items",
-        summary.spoiled_items ?? 0
-    );
-
-
-    const freshness =
-        Number(
-            summary.average_freshness ?? 0
-        );
-
-
-    setText(
-        "stat-avg-freshness",
-        `${freshness.toFixed(2)}%`
-    );
-
-
-    const shelfLife =
-        Number(
-            summary.average_shelf_life ?? 0
-        );
-
-
-    setText(
-        "stat-avg-shelf-life",
-        `${shelfLife.toFixed(1)}d`
-    );
-}
-
-
-// ==========================================================
-// SAFE TEXT SETTER
-// ==========================================================
-
-function setText(id, value) {
-
-    const element =
-        document.getElementById(id);
-
-    if (element) {
-        element.textContent =
-            value;
-    }
-}
-
-
-// ==========================================================
-// CHARTS
-// ==========================================================
-
-function renderDashboardCharts(
-    analytics
-) {
-
-    destroyExistingCharts();
-
-
-    // ------------------------------------------------------
-    // 1. Freshness Trend
-    // ------------------------------------------------------
-
-    const trend =
-        analytics.freshness_trend || [];
-
-
-    const trendLabels =
-        trend.map(item =>
-            formatDate(item.date)
-        );
-
-
-    const trendValues =
-        trend.map(item =>
-            Number(item.score || 0)
-        );
-
-
-    createLineChart(
-        "chart-freshness-trend",
-        trendLabels.length
-            ? trendLabels
-            : ["No Data"],
-        trendValues.length
-            ? trendValues
-            : [0],
-        "Average Freshness (%)"
-    );
-
-
-    // ------------------------------------------------------
-    // 2. Quality Distribution
-    // ------------------------------------------------------
-
-    const quality =
-        analytics.quality_distribution || [];
-
-
-    const qualityLabels =
-        quality.map(item =>
-            item.status
-        );
-
-
-    const qualityValues =
-        quality.map(item =>
-            Number(item.count || 0)
-        );
-
-
-    createDoughnutChart(
-        "chart-quality-dist",
-        qualityLabels.length
-            ? qualityLabels
-            : ["No Data"],
-        qualityValues.length
-            ? qualityValues
-            : [1]
-    );
-
-
-    // ------------------------------------------------------
-    // 3. Spoilage Risk
-    // ------------------------------------------------------
-
-    const risk =
-        analytics.spoilage_risk || [];
-
-
-    const riskLabels =
-        risk.map(item =>
-            item.category
-        );
-
-
-    const riskValues =
-        risk.map(item =>
-            Number(item.risk || 0)
-        );
-
-
-    createBarChart(
-        "chart-spoilage-risk",
-        riskLabels.length
-            ? riskLabels
-            : ["No Data"],
-        riskValues.length
-            ? riskValues
-            : [0],
-        "Spoilage Risk (%)"
-    );
-
-
-    // ------------------------------------------------------
-    // 4. Shelf-Life Distribution
-    // ------------------------------------------------------
-
-    const shelf =
-        analytics.shelf_life_distribution || [];
-
-
-    const shelfLabels =
-        shelf.map(item =>
-            item.range
-        );
-
-
-    const shelfValues =
-        shelf.map(item =>
-            Number(item.count || 0)
-        );
-
-
-    createHorizontalBarChart(
-        "chart-shelf-life-dist",
-        shelfLabels.length
-            ? shelfLabels
-            : ["No Data"],
-        shelfValues.length
-            ? shelfValues
-            : [0],
-        "Batches"
-    );
-
-
-    // ------------------------------------------------------
-    // 5. Storage Temperature
-    // ------------------------------------------------------
-
-    const temperature =
-        analytics.storage_temperature || [];
-
-
-    renderStorageTemperature(
-        temperature
-    );
-
-
-    // ------------------------------------------------------
-    // 6. Humidity
-    // ------------------------------------------------------
-
-    const humidity =
-        analytics.humidity_logs || [];
-
-
-    renderHumidity(
-        humidity
-    );
-}
-
-
-// ==========================================================
-// CREATE LINE CHART
-// ==========================================================
-
-function createLineChart(
-    canvasId,
-    labels,
-    values,
-    label
-) {
-
-    const canvas =
-        document.getElementById(
-            canvasId
-        );
-
-    if (!canvas) return;
-
-
-    const ctx =
-        canvas.getContext("2d");
-
-
-    dashboardCharts[
-        canvasId
-    ] = new Chart(
-        ctx,
+function renderDashboardCharts(summary, foods, analytics) {
+  const isDark = document.body.getAttribute("data-theme") === "dark";
+  const gridColor = isDark ? "#374151" : "#e2e8f0";
+  const textColor = isDark ? "#9ca3af" : "#64748b";
+
+  Chart.defaults.color = textColor;
+  Chart.defaults.borderColor = gridColor;
+
+  // 1. Freshness Score Trend
+  const trendData = analytics && analytics.freshness_trend && analytics.freshness_trend.length > 0
+    ? analytics.freshness_trend
+    : [{ date: "Current", score: summary.average_freshness || 0 }];
+  const ctxTrend = document.getElementById("chart-freshness-trend").getContext("2d");
+  new Chart(ctxTrend, {
+    type: "line",
+    data: {
+      labels: trendData.map((d) => d.date),
+      datasets: [
         {
-            type: "line",
+          label: "Avg Freshness Score (%)",
+          data: trendData.map((d) => d.score),
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16, 185, 129, 0.1)",
+          tension: 0.35,
+          fill: true,
+          borderWidth: 3,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { min: 0, max: 100 } },
+    },
+  });
 
-            data: {
-
-                labels: labels,
-
-                datasets: [
-
-                    {
-                        label: label,
-
-                        data: values,
-
-                        borderColor:
-                            "#10b981",
-
-                        backgroundColor:
-                            "rgba(16,185,129,0.10)",
-
-                        borderWidth: 3,
-
-                        tension: 0.4,
-
-                        fill: true,
-
-                        pointRadius: 4,
-
-                        pointHoverRadius: 6
-                    }
-                ]
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio:
-                    false,
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    },
-
-                    tooltip: {
-
-                        callbacks: {
-
-                            label:
-                                function(context) {
-
-                                    return `${context.dataset.label}: ${Number(context.raw).toFixed(2)}%`;
-                                }
-                        }
-                    }
-                },
-
-                scales: {
-
-                    y: {
-
-                        beginAtZero: true,
-
-                        max: 100,
-
-                        ticks: {
-
-                            callback:
-                                function(value) {
-
-                                    return `${value}%`;
-                                }
-                        }
-                    }
-                }
-            }
-        }
-    );
-}
-
-
-// ==========================================================
-// DOUGHNUT CHART
-// ==========================================================
-
-function createDoughnutChart(
-    canvasId,
-    labels,
-    values
-) {
-
-    const canvas =
-        document.getElementById(
-            canvasId
-        );
-
-    if (!canvas) return;
-
-
-    const ctx =
-        canvas.getContext("2d");
-
-
-    dashboardCharts[
-        canvasId
-    ] = new Chart(
-        ctx,
+  // 2. Food Quality Distribution
+  const dist = summary.quality_distribution || {};
+  const ctxQual = document.getElementById("chart-quality-dist").getContext("2d");
+  new Chart(ctxQual, {
+    type: "doughnut",
+    data: {
+      labels: ["Fresh", "Good/Acceptable", "Near Spoilage", "Spoiled", "Not Scanned"],
+      datasets: [
         {
-            type: "doughnut",
-
-            data: {
-
-                labels: labels,
-
-                datasets: [
-
-                    {
-                        data: values,
-
-                        backgroundColor: [
-                            "#10b981",
-                            "#3b82f6",
-                            "#eab308",
-                            "#f97316",
-                            "#ef4444",
-                            "#6b7280"
-                        ],
-
-                        borderWidth: 1
-                    }
-                ]
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio:
-                    false,
-
-                plugins: {
-
-                    legend: {
-
-                        position: "bottom",
-
-                        labels: {
-
-                            boxWidth: 12
-                        }
-                    }
-                }
-            }
-        }
-    );
-}
-
-
-// ==========================================================
-// BAR CHART
-// ==========================================================
-
-function createBarChart(
-    canvasId,
-    labels,
-    values,
-    label
-) {
-
-    const canvas =
-        document.getElementById(
-            canvasId
-        );
-
-    if (!canvas) return;
-
-
-    const ctx =
-        canvas.getContext("2d");
-
-
-    dashboardCharts[
-        canvasId
-    ] = new Chart(
-        ctx,
-        {
-            type: "bar",
-
-            data: {
-
-                labels: labels,
-
-                datasets: [
-
-                    {
-                        label: label,
-
-                        data: values,
-
-                        backgroundColor:
-                            "#10b981",
-
-                        borderRadius: 6
-                    }
-                ]
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio:
-                    false,
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    }
-                },
-
-                scales: {
-
-                    y: {
-
-                        beginAtZero: true,
-
-                        max: 100,
-
-                        ticks: {
-
-                            callback:
-                                function(value) {
-
-                                    return `${value}%`;
-                                }
-                        }
-                    }
-                }
-            }
-        }
-    );
-}
-
-
-// ==========================================================
-// HORIZONTAL BAR
-// ==========================================================
-
-function createHorizontalBarChart(
-    canvasId,
-    labels,
-    values,
-    label
-) {
-
-    const canvas =
-        document.getElementById(
-            canvasId
-        );
-
-    if (!canvas) return;
-
-
-    const ctx =
-        canvas.getContext("2d");
-
-
-    dashboardCharts[
-        canvasId
-    ] = new Chart(
-        ctx,
-        {
-            type: "bar",
-
-            data: {
-
-                labels: labels,
-
-                datasets: [
-
-                    {
-                        label: label,
-
-                        data: values,
-
-                        backgroundColor:
-                            [
-                                "#ef4444",
-                                "#f97316",
-                                "#eab308",
-                                "#10b981"
-                            ],
-
-                        borderRadius: 4
-                    }
-                ]
-            },
-
-            options: {
-
-                indexAxis: "y",
-
-                responsive: true,
-
-                maintainAspectRatio:
-                    false,
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    }
-                },
-
-                scales: {
-
-                    x: {
-
-                        beginAtZero: true,
-
-                        ticks: {
-                            precision: 0
-                        }
-                    }
-                }
-            }
-        }
-    );
-}
-
-
-// ==========================================================
-// STORAGE TEMPERATURE
-// ==========================================================
-
-function renderStorageTemperature(
-    data
-) {
-
-    const canvas =
-        document.getElementById(
-            "chart-storage-temp"
-        );
-
-    if (!canvas) return;
-
-
-    if (!data.length) {
-
-        showNoChartData(
-            canvas,
-            "No storage temperature data available"
-        );
-
-        return;
-    }
-
-
-    const labels =
-        data.map(item =>
-            item.time ||
-            item.timestamp ||
-            item.date
-        );
-
-
-    const values =
-        data.map(item =>
-            Number(
-                item.temperature ??
-                item.value ??
-                0
-            )
-        );
-
-
-    createLineChart(
-        "chart-storage-temp",
-        labels,
-        values,
-        "Temperature (°C)"
-    );
-}
-
-
-// ==========================================================
-// HUMIDITY
-// ==========================================================
-
-function renderHumidity(
-    data
-) {
-
-    const canvas =
-        document.getElementById(
-            "chart-storage-humidity"
-        );
-
-    if (!canvas) return;
-
-
-    if (!data.length) {
-
-        showNoChartData(
-            canvas,
-            "No humidity data available"
-        );
-
-        return;
-    }
-
-
-    const labels =
-        data.map(item =>
-            item.time ||
-            item.timestamp ||
-            item.date
-        );
-
-
-    const values =
-        data.map(item =>
-            Number(
-                item.humidity ??
-                item.value ??
-                0
-            )
-        );
-
-
-    createLineChart(
-        "chart-storage-humidity",
-        labels,
-        values,
-        "Humidity (%)"
-    );
-}
-
-
-// ==========================================================
-// NO DATA MESSAGE
-// ==========================================================
-
-function showNoChartData(
-    canvas,
-    message
-) {
-
-    const parent =
-        canvas.parentElement;
-
-    if (!parent) return;
-
-
-    canvas.style.display =
-        "none";
-
-
-    let messageElement =
-        parent.querySelector(
-            ".dashboard-no-data"
-        );
-
-
-    if (!messageElement) {
-
-        messageElement =
-            document.createElement(
-                "div"
-            );
-
-        messageElement.className =
-            "dashboard-no-data";
-
-        messageElement.style.cssText = `
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            height:100%;
-            min-height:180px;
-            color:var(--text-muted,#64748b);
-            font-size:0.9rem;
-            text-align:center;
-        `;
-
-        parent.appendChild(
-            messageElement
-        );
-    }
-
-
-    messageElement.textContent =
-        message;
-}
-
-
-// ==========================================================
-// DESTROY OLD CHARTS
-// ==========================================================
-
-function destroyExistingCharts() {
-
-    Object.values(
-        dashboardCharts
-    ).forEach(chart => {
-
-        try {
-            chart.destroy();
-        } catch (error) {
-            console.warn(
-                "Chart destroy error:",
-                error
-            );
-        }
-
+          data: [
+            dist.Fresh || 0,
+            (dist.Good || 0) + (dist.Acceptable || 0),
+            dist["Near Spoilage"] || 0,
+            dist.Spoiled || 0,
+            dist["Not Scanned"] || 0,
+          ],
+          backgroundColor: ["#10b981", "#eab308", "#f97316", "#ef4444", "#94a3b8"],
+          borderWidth: isDark ? 2 : 1,
+          borderColor: isDark ? "#1f2937" : "#ffffff",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+    },
+  });
+
+  // 3. Spoilage Risk by Category (from analytics or computed directly from user's foods)
+  let riskRows = analytics && analytics.spoilage_risk ? analytics.spoilage_risk : null;
+  if (!riskRows || riskRows.length === 0) {
+    const byCat = {};
+    foods.forEach((f) => {
+      byCat[f.category] = byCat[f.category] || { total: 0, risky: 0 };
+      byCat[f.category].total += 1;
+      if (f.status === "Spoiled" || f.status === "Near Spoilage") byCat[f.category].risky += 1;
     });
-
-
-    dashboardCharts = {};
-}
-
-
-// ==========================================================
-// DASHBOARD ALERTS
-// ==========================================================
-
-async function loadDashboardAlerts() {
-
-    const container =
-        document.getElementById(
-            "dashboard-activity-list"
-        );
-
-    if (!container) return;
-
-
-    try {
-
-        const response =
-            await fetch(
-                `${API_BASE_URL}/dashboard/alerts`
-            );
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                "Failed to load alerts"
-            );
-        }
-
-
-        const alerts =
-            await response.json();
-
-
-        renderActivityLog(
-            alerts
-        );
-
-
-        renderStorageDiagnostics(
-            alerts
-        );
-
-
-    } catch (error) {
-
-        console.error(
-            "Alert loading error:",
-            error
-        );
-
-
-        container.innerHTML = `
-            <div style="
-                text-align:center;
-                color:var(--text-muted);
-                font-size:0.85rem;
-                padding:1rem 0;
-            ">
-                Unable to load recent activities.
-            </div>
-        `;
-    }
-}
-
-
-// ==========================================================
-// ACTIVITY LOG
-// ==========================================================
-
-function renderActivityLog(
-    alerts
-) {
-
-    const container =
-        document.getElementById(
-            "dashboard-activity-list"
-        );
-
-    if (!container) return;
-
-
-    if (
-        !Array.isArray(alerts) ||
-        alerts.length === 0
-    ) {
-
-        container.innerHTML = `
-            <div style="
-                text-align:center;
-                color:var(--text-muted);
-                font-size:0.85rem;
-                padding:1rem 0;
-            ">
-                No recent activities.
-            </div>
-        `;
-
-        return;
-    }
-
-
-    const displayAlerts =
-        alerts.slice(0, 4);
-
-
-    container.innerHTML =
-        displayAlerts
-            .map(alert => {
-
-                let dotColor =
-                    "var(--primary)";
-
-
-                if (
-                    alert.level ===
-                    "Critical"
-                ) {
-
-                    dotColor =
-                        "var(--spoiled)";
-                }
-
-                else if (
-                    alert.level ===
-                    "Warning"
-                ) {
-
-                    dotColor =
-                        "var(--warning)";
-                }
-
-
-                return `
-
-                    <div class="activity-item">
-
-                        <span
-                            class="activity-dot"
-                            style="
-                                background-color:
-                                ${dotColor};
-                            "
-                        ></span>
-
-                        <div
-                            class=
-                            "activity-text-wrapper"
-                        >
-
-                            <div
-                                class=
-                                "activity-desc"
-                            >
-
-                                <strong>
-                                    ${escapeHtml(
-                                        alert.target
-                                    )}
-                                </strong>
-
-                                :
-                                ${escapeHtml(
-                                    alert.title
-                                )}
-
-                            </div>
-
-                            <div
-                                class=
-                                "activity-time"
-                            >
-
-                                ${formatTimestamp(
-                                    alert.timestamp
-                                )}
-
-                            </div>
-
-                        </div>
-
-                    </div>
-                `;
-            })
-            .join("");
-}
-
-
-// ==========================================================
-// STORAGE DIAGNOSTICS
-// ==========================================================
-
-function renderStorageDiagnostics(
-    alerts
-) {
-
-    const container =
-        document.getElementById(
-            "dashboard-storage-diagnostics"
-        );
-
-    if (!container) return;
-
-
-    // Backend currently does not provide
-    // environmental storage alerts.
-
-    const storageAlerts =
-        Array.isArray(alerts)
-            ? alerts.filter(
-                alert =>
-                    alert.type ===
-                    "Storage Alert"
-            )
-            : [];
-
-
-    if (
-        storageAlerts.length === 0
-    ) {
-
-        container.innerHTML = `
-
-            <div style="
-                display:flex;
-                align-items:center;
-                gap:10px;
-                color:var(--primary);
-                font-size:0.85rem;
-            ">
-
-                <i
-                    class=
-                    "fa-solid fa-circle-check"
-                ></i>
-
-                <span>
-                    No storage alerts available.
-                </span>
-
-            </div>
-        `;
-
-        return;
-    }
-
-
-    container.innerHTML =
-        storageAlerts
-            .slice(0, 2)
-            .map(alert => {
-
-                const borderColor =
-                    alert.level ===
-                    "Critical"
-                        ? "var(--spoiled)"
-                        : "var(--warning)";
-
-
-                return `
-
-                    <div style="
-                        padding:8px 12px;
-                        border-left:
-                            3px solid
-                            ${borderColor};
-                        background-color:
-                            var(--bg-input);
-                        border-radius:
-                            0
-                            var(--radius-sm)
-                            var(--radius-sm)
-                            0;
-                        font-size:0.8rem;
-                    ">
-
-                        <span style="
-                            font-weight:700;
-                            color:${borderColor};
-                            text-transform:uppercase;
-                            font-size:0.68rem;
-                            display:block;
-                        ">
-                            ${escapeHtml(
-                                alert.level
-                            )}
-                        </span>
-
-                        <span style="
-                            color:var(--text-main);
-                            font-weight:500;
-                        ">
-                            ${escapeHtml(
-                                alert.title
-                            )}
-                            -
-                            ${escapeHtml(
-                                alert.target
-                            )}
-                        </span>
-
-                    </div>
-                `;
-            })
-            .join("");
-}
-
-
-// ==========================================================
-// DATE FORMAT
-// ==========================================================
-
-function formatDate(
-    value
-) {
-
-    if (!value) {
-        return "Unknown";
-    }
-
-
-    const date =
-        new Date(value);
-
-
-    if (Number.isNaN(
-        date.getTime()
-    )) {
-
-        return String(value);
-    }
-
-
-    return date.toLocaleDateString(
-        "en-IN",
+    riskRows = Object.keys(byCat).map((cat) => ({
+      category: cat,
+      risk: Math.round((byCat[cat].risky / byCat[cat].total) * 100),
+    }));
+  }
+  const ctxRisk = document.getElementById("chart-spoilage-risk").getContext("2d");
+  new Chart(ctxRisk, {
+    type: "bar",
+    data: {
+      labels: riskRows.length > 0 ? riskRows.map((r) => r.category) : ["No Scanned Categories"],
+      datasets: [
         {
-            day: "2-digit",
-            month: "short"
-        }
-    );
-}
+          label: "Spoilage Risk (%)",
+          data: riskRows.length > 0 ? riskRows.map((r) => r.risk) : [0],
+          backgroundColor: riskRows.map((r) => (r.risk >= 50 ? "#ef4444" : r.risk >= 20 ? "#eab308" : "#10b981")),
+          borderRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { min: 0, max: 100 } },
+    },
+  });
 
-
-// ==========================================================
-// TIMESTAMP FORMAT
-// ==========================================================
-
-function formatTimestamp(
-    value
-) {
-
-    if (!value) {
-        return "";
-    }
-
-
-    const date =
-        new Date(
-            String(value).replace(
-                " ",
-                "T"
-            )
-        );
-
-
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
-
-        return String(value);
-    }
-
-
-    return date.toLocaleString(
-        "en-IN",
-        {
-            day: "2-digit",
-            month: "short",
-
-            hour: "2-digit",
-            minute: "2-digit"
-        }
-    );
-}
-
-
-// ==========================================================
-// HTML ESCAPE
-// ==========================================================
-
-function escapeHtml(
-    value
-) {
-
-    return String(
-        value ?? ""
-    )
-        .replace(
-            /&/g,
-            "&amp;"
-        )
-        .replace(
-            /</g,
-            "&lt;"
-        )
-        .replace(
-            />/g,
-            "&gt;"
-        )
-        .replace(
-            /"/g,
-            "&quot;"
-        )
-        .replace(
-            /'/g,
-            "&#039;"
-        );
-}
-
-
-// ==========================================================
-// DASHBOARD ERROR
-// ==========================================================
-
-function showDashboardError(
-    message
-) {
-
-    console.error(
-        "Dashboard error:",
-        message
-    );
-
-
-    const elements = [
-
-        "stat-total-items",
-        "stat-fresh-items",
-        "stat-warning-items",
-        "stat-spoiled-items",
-        "stat-avg-freshness",
-        "stat-avg-shelf-life"
-
-    ];
-
-
-    elements.forEach(id => {
-
-        const element =
-            document.getElementById(id);
-
-        if (element) {
-            element.textContent =
-                "—";
-        }
-
+  // 4. Shelf-Life Distribution
+  let shelfCounts = { "0-2 Days": 0, "3-5 Days": 0, "6-10 Days": 0, "11+ Days": 0 };
+  if (analytics && analytics.shelf_life_distribution && analytics.shelf_life_distribution.length > 0) {
+    analytics.shelf_life_distribution.forEach((s) => {
+      if (shelfCounts[s.range] !== undefined) shelfCounts[s.range] = s.count;
     });
+  } else {
+    foods.forEach((f) => {
+      if (f.shelfLifeRemainingDays == null) return;
+      if (f.shelfLifeRemainingDays <= 2) shelfCounts["0-2 Days"] += 1;
+      else if (f.shelfLifeRemainingDays <= 5) shelfCounts["3-5 Days"] += 1;
+      else if (f.shelfLifeRemainingDays <= 10) shelfCounts["6-10 Days"] += 1;
+      else shelfCounts["11+ Days"] += 1;
+    });
+  }
+  const ctxShelf = document.getElementById("chart-shelf-life-dist").getContext("2d");
+  new Chart(ctxShelf, {
+    type: "bar",
+    indexAxis: "y",
+    data: {
+      labels: Object.keys(shelfCounts),
+      datasets: [
+        {
+          label: "Batches Count",
+          data: Object.values(shelfCounts),
+          backgroundColor: ["#ef4444", "#f97316", "#eab308", "#10b981"],
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+    },
+  });
+
+  // 5 & 6. Storage Zone Temperature & Humidity (from DB storage_zones or user's inventory)
+  const zones = analytics && analytics.storage_zones ? analytics.storage_zones : [];
+  const zoneLabels = zones.length > 0 ? zones.map((z) => z.zone_name) : foods.slice(0, 6).map((f) => f.batchId);
+  const tempVals = zones.length > 0 ? zones.map((z) => z.current_temp) : foods.slice(0, 6).map((f) => f.temperature ?? 4.0);
+  const humVals = zones.length > 0 ? zones.map((z) => z.current_humidity) : foods.slice(0, 6).map((f) => f.humidity ?? 70.0);
+
+  const ctxTemp = document.getElementById("chart-storage-temp").getContext("2d");
+  new Chart(ctxTemp, {
+    type: "bar",
+    data: {
+      labels: zoneLabels.length > 0 ? zoneLabels : ["No Data"],
+      datasets: [
+        {
+          label: "Temperature (°C)",
+          data: tempVals.length > 0 ? tempVals : [0],
+          backgroundColor: "#10b981",
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+    },
+  });
+
+  const ctxHum = document.getElementById("chart-storage-humidity").getContext("2d");
+  new Chart(ctxHum, {
+    type: "bar",
+    data: {
+      labels: zoneLabels.length > 0 ? zoneLabels : ["No Data"],
+      datasets: [
+        {
+          label: "Humidity (%)",
+          data: humVals.length > 0 ? humVals : [0],
+          backgroundColor: "#6366f1",
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+      scales: { y: { min: 0, max: 100 } },
+    },
+  });
+}
+
+function populateActivityLog(alerts) {
+  const container = document.getElementById("dashboard-activity-list");
+  if (!container) return;
+
+  const displayAlerts = (alerts || []).slice(0, 4);
+  if (displayAlerts.length === 0) {
+    container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">No recent activities recorded yet.</div>`;
+    return;
+  }
+
+  container.innerHTML = displayAlerts
+    .map((alert) => {
+      let dotColor = "var(--primary)";
+      if (alert.level === "Critical") dotColor = "var(--spoiled)";
+      else if (alert.level === "Warning") dotColor = "var(--warning)";
+
+      return `
+      <div class="activity-item">
+        <span class="activity-dot" style="background-color: ${dotColor};"></span>
+        <div class="activity-text-wrapper">
+          <div class="activity-desc"><strong>${escapeHtml(alert.target)}</strong>: ${escapeHtml(alert.title)}</div>
+          <div class="activity-time">${escapeHtml(alert.timestamp)}</div>
+        </div>
+      </div>
+    `;
+    })
+    .join("");
+}
+
+function populateStorageDiagnostics(analytics, alerts) {
+  const diagContainer = document.getElementById("dashboard-storage-diagnostics");
+  if (!diagContainer) return;
+
+  const zones = analytics && analytics.storage_zones ? analytics.storage_zones : [];
+  const flaggedZones = zones.filter((z) => z.temp_status !== "Optimal" || z.humidity_status !== "Optimal");
+
+  if (flaggedZones.length > 0) {
+    diagContainer.innerHTML = flaggedZones
+      .slice(0, 3)
+      .map((z) => {
+        const isCrit = z.temp_status === "Critical" || z.humidity_status === "Critical";
+        const borderCol = isCrit ? "var(--spoiled)" : "var(--warning)";
+        return `
+          <div style="padding: 8px 12px; border-left: 3px solid ${borderCol}; background-color: var(--bg-input); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 0.8rem;">
+            <span style="font-weight: 700; color: ${borderCol}; text-transform: uppercase; font-size: 0.68rem; display: block;">${isCrit ? "Critical" : "Warning"}</span>
+            <span style="color: var(--text-main); font-weight: 500;">${escapeHtml(z.zone_name)} (${z.current_temp}°C, ${z.current_humidity}%)</span>
+          </div>
+        `;
+      })
+      .join("");
+    return;
+  }
+
+  const criticalAlerts = (alerts || []).filter((a) => a.level === "Critical" || a.level === "Warning");
+  if (criticalAlerts.length > 0) {
+    diagContainer.innerHTML = criticalAlerts
+      .slice(0, 2)
+      .map((a) => {
+        const borderCol = a.level === "Critical" ? "var(--spoiled)" : "var(--warning)";
+        return `
+          <div style="padding: 8px 12px; border-left: 3px solid ${borderCol}; background-color: var(--bg-input); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 0.8rem;">
+            <span style="font-weight: 700; color: ${borderCol}; text-transform: uppercase; font-size: 0.68rem; display: block;">${escapeHtml(a.level)}</span>
+            <span style="color: var(--text-main); font-weight: 500;">${escapeHtml(a.title)} - ${escapeHtml(a.target)}</span>
+          </div>
+        `;
+      })
+      .join("");
+    return;
+  }
+
+  diagContainer.innerHTML = `
+    <div style="display: flex; align-items: center; gap: 10px; color: var(--primary); font-size: 0.85rem;">
+      <i class="fa-solid fa-circle-check" style="font-size: 1.25rem;"></i>
+      <span>All monitored parameters are within normal range.</span>
+    </div>
+  `;
 }
