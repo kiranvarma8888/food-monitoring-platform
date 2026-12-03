@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Profile - FreshGuard</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Local CSS -->
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+    <link rel="stylesheet" href="css/forms.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+
+    <style>
+      .profile-card-layout {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 2rem;
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      @media (max-width: 768px) {
+        .profile-card-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .profile-avatar-block {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .profile-avatar-img {
+        width: 130px;
+        height: 130px;
+        border-radius: var(--radius-full);
+        object-fit: cover;
+        border: 4px solid var(--border-color);
+        box-shadow: var(--shadow-md);
+        margin-bottom: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Dynamic Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Wrapper -->
+      <div class="main-wrapper">
+        <!-- Dynamic Navbar Header -->
+        <header id="navbar-container"></header>
+
+        <!-- Main Body Content -->
+        <main class="content-body">
+          <div class="profile-card-layout">
+            <!-- Left Panel: Avatar & Role Tag -->
+            <div class="card-freshguard profile-avatar-block animate-fade-in">
+              <div class="profile-avatar-img" style="display:flex;align-items:center;justify-content:center;background:var(--primary);color:#fff;font-size:3rem;font-weight:800;" id="avatar-initials">U</div>
+              <h3 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 4px;" id="avatar-user-name">Loading...</h3>
+              <span class="badge-status fresh" id="avatar-user-role" style="font-size: 0.72rem;">User</span>
+            </div>
+
+            <!-- Right Panel: Profile settings and Password updates -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+              <!-- Profile Fields Card -->
+              <div class="card-freshguard animate-fade-in">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Account Information</h4>
+                <div id="profile-status-msg" style="display:none; margin-bottom: 1rem; font-size: 0.85rem; padding: 0.65rem 0.9rem; border-radius: var(--radius-md);"></div>
+
+                <form id="profile-edit-form">
+                  <div class="form-group-fg">
+                    <label for="prof-name">Full Name</label>
+                    <input type="text" id="prof-name" class="input-fg" required />
+                  </div>
+
+                  <div class="form-group-fg">
+                    <label for="prof-email">Email Address</label>
+                    <input type="email" id="prof-email" class="input-fg" required autocomplete="username" />
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group-fg">
+                      <label for="prof-phone">Phone Number</label>
+                      <input type="tel" id="prof-phone" class="input-fg" placeholder="+91 98765 43210" />
+                    </div>
+                    <div class="form-group-fg">
+                      <label for="prof-role">Active Role (Read-only)</label>
+                      <input type="text" id="prof-role" class="input-fg" disabled />
+                    </div>
+                  </div>
+
+                  <button type="submit" id="save-profile-btn" class="btn-fg btn-fg-primary" style="margin-top: 0.5rem; width: 150px;">
+                    Save Profile
+                  </button>
+                </form>
+              </div>
+
+              <!-- Change password card -->
+              <div class="card-freshguard">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Security Credentials</h4>
+                <div id="password-status-msg" style="display:none; margin-bottom: 1rem; font-size: 0.85rem; padding: 0.65rem 0.9rem; border-radius: var(--radius-md);"></div>
+
+                <form id="profile-password-form">
+                  <div class="form-group-fg">
+                    <label for="pass-current">Current Password</label>
+                    <input type="password" id="pass-current" class="input-fg" required placeholder="••••••••" autocomplete="current-password" />
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group-fg">
+                      <label for="pass-new">New Password (min 8 chars)</label>
+                      <input type="password" id="pass-new" class="input-fg" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
+                    </div>
+                    <div class="form-group-fg">
+                      <label for="pass-confirm">Confirm New Password</label>
+                      <input type="password" id="pass-confirm" class="input-fg" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
+                    </div>
+                  </div>
+
+                  <button type="submit" id="change-pass-btn" class="btn-fg btn-fg-secondary" style="margin-top: 0.5rem; width: 170px;">
+                    Change Password
+                  </button>
+                </form>
+              </div>
+
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="js/mock-data.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+      function showBanner(elId, msg, isError) {
+        const el = document.getElementById(elId);
+        el.textContent = msg;
+        el.style.display = "block";
+        el.style.backgroundColor = isError ? "rgba(239, 68, 68, 0.1)" : "rgba(16, 185, 129, 0.1)";
+        el.style.color = isError ? "var(--spoiled)" : "var(--primary)";
+      }
+
+      function populateProfile(user) {
+        const name = user.full_name || "User";
+        document.getElementById("avatar-initials").textContent = name.charAt(0).toUpperCase();
+        document.getElementById("avatar-user-name").textContent = name;
+        document.getElementById("avatar-user-role").textContent = user.role;
+        document.getElementById("prof-name").value = name;
+        document.getElementById("prof-email").value = user.email || "";
+        document.getElementById("prof-phone").value = user.phone || "";
+        document.getElementById("prof-role").value = user.role || "";
+      }
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        const user = await Auth.ready();
+        if (!user) return;
+        populateProfile(user);
+
+        document.getElementById("profile-edit-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("save-profile-btn");
+          const full_name = document.getElementById("prof-name").value.trim();
+          const email = document.getElementById("prof-email").value.trim();
+          const phone = document.getElementById("prof-phone").value.trim();
+
+          try {
+            btn.disabled = true;
+            const res = await Auth.updateProfile({ full_name, email, phone });
+            populateProfile(res.user);
+            showBanner("profile-status-msg", "Account information saved to database.", false);
+          } catch (err) {
+            showBanner("profile-status-msg", err.message, true);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById("profile-password-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("change-pass-btn");
+          const oldPass = document.getElementById("pass-current").value;
+          const newPass = document.getElementById("pass-new").value;
+          const confirmPass = document.getElementById("pass-confirm").value;
+
+          if (newPass.length < 8) {
+            showBanner("password-status-msg", "New password must be at least 8 characters long.", true);
+            return;
+          }
+          if (newPass !== confirmPass) {
+            showBanner("password-status-msg", "Confirm password does not match new password.", true);
+            return;
+          }
+
+          try {
+            btn.disabled = true;
+            await Auth.changePassword(oldPass, newPass);
+            document.getElementById("profile-password-form").reset();
+            showBanner("password-status-msg", "Password updated and previous sessions invalidated.", false);
+          } catch (err) {
+            showBanner("password-status-msg", err.message, true);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

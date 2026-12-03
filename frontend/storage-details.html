@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Storage Details - FreshGuard</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Local CSS -->
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+    <link rel="stylesheet" href="css/forms.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+
+    <style>
+      .compliance-panel {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr;
+        gap: 2rem;
+      }
+      @media (max-width: 900px) {
+        .compliance-panel {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .checklist-item-fg {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .checklist-item-fg:last-child {
+        border-bottom: none;
+      }
+      .checklist-checkbox-icon {
+        font-size: 1.15rem;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Dynamic Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Wrapper -->
+      <div class="main-wrapper">
+        <!-- Dynamic Navbar Header -->
+        <header id="navbar-container"></header>
+
+        <!-- Main Body Content -->
+        <main class="content-body">
+          <div class="controls-bar" style="margin-bottom: 1.5rem;">
+            <button class="btn-fg btn-fg-secondary" onclick="window.location.href='storage.html'">
+              <i class="fa-solid fa-arrow-left"></i> Back to Monitoring
+            </button>
+            <button class="btn-fg btn-fg-primary" onclick="window.location.reload()">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Zone Telemetry
+            </button>
+          </div>
+
+          <div class="compliance-panel">
+            <!-- Left Side: Compliance stats and indicators -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+              <!-- Compliance Score Card -->
+              <div class="card-freshguard text-center animate-fade-in">
+                <h3 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.25rem;" id="zone-details-title">Cold Storage A</h3>
+                <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1.5rem;">Storage Compliance Audit Report</p>
+
+                <div style="margin-bottom: 1.5rem;">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 700; margin-bottom: 6px;">
+                    <span>Environmental Regulatory Compliance</span>
+                    <span id="zone-compliance-val">94%</span>
+                  </div>
+                  <div class="progress-bar-fg" style="height: 12px;">
+                    <div class="progress-bar-fill bg-fresh" id="zone-compliance-bar" style="width: 0%;"></div>
+                  </div>
+                </div>
+
+                <div class="details-metrics-grid" style="margin-top: 0;">
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Compliance Index</span>
+                    <div class="metric-detail-value" id="zone-compliance-status">Excellent</div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Status Risk</span>
+                    <div class="metric-detail-value text-fresh" id="zone-risk-status">Low</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Parameter Targets details -->
+              <div class="card-freshguard">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">Zone Parameter Targets</h4>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                  <div style="padding: 10px 12px; background-color: var(--bg-app); border-radius: var(--radius-md); font-size: 0.82rem; display: flex; justify-content: space-between;">
+                    <span style="font-weight: 600; color: var(--text-main);">Temperature Target Range</span>
+                    <span style="font-weight: 700;" id="tgt-temp">2.0°C - 5.0°C</span>
+                  </div>
+                  <div style="padding: 10px 12px; background-color: var(--bg-app); border-radius: var(--radius-md); font-size: 0.82rem; display: flex; justify-content: space-between;">
+                    <span style="font-weight: 600; color: var(--text-main);">Humidity Target Range</span>
+                    <span style="font-weight: 700;" id="tgt-humidity">80% - 90%</span>
+                  </div>
+                  <div style="padding: 10px 12px; background-color: var(--bg-app); border-radius: var(--radius-md); font-size: 0.82rem; display: flex; justify-content: space-between;">
+                    <span style="font-weight: 600; color: var(--text-main);">Air Circulation Standard</span>
+                    <span style="font-weight: 700;">Constant (>= 0.5 m/s)</span>
+                  </div>
+                  <div style="padding: 10px 12px; background-color: var(--bg-app); border-radius: var(--radius-md); font-size: 0.82rem; display: flex; justify-content: space-between;">
+                    <span style="font-weight: 600; color: var(--text-main);">Light Exposure Threshold</span>
+                    <span style="font-weight: 700;">Dark (< 50 Lux)</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right Side: Checklist Audit and Logs -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+              <!-- Sensors Check Checklist -->
+              <div class="card-freshguard">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1.25rem;">HACCP Regulation Checklist</h4>
+
+                <div class="checklist-item-fg">
+                  <i class="fa-solid fa-circle-check checklist-checkbox-icon text-fresh"></i>
+                  <div>
+                    <strong style="font-size: 0.85rem; display: block;">Sensor Calibration Check</strong>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">Calibrated within last 30 days. Next inspection in 12 days.</span>
+                  </div>
+                </div>
+
+                <div class="checklist-item-fg">
+                  <i class="fa-solid fa-circle-check checklist-checkbox-icon text-fresh" id="chk-temp-icon"></i>
+                  <div>
+                    <strong style="font-size: 0.85rem; display: block;">Thermal Preservation Index</strong>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);" id="chk-temp-desc">Temperature checks pass required guidelines.</span>
+                  </div>
+                </div>
+
+                <div class="checklist-item-fg">
+                  <i class="fa-solid fa-circle-check checklist-checkbox-icon text-fresh" id="chk-hum-icon"></i>
+                  <div>
+                    <strong style="font-size: 0.85rem; display: block;">Moisture Level Regulation</strong>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);" id="chk-hum-desc">Humidity levels compliant with food group specifications.</span>
+                  </div>
+                </div>
+
+                <div class="checklist-item-fg">
+                  <i class="fa-solid fa-circle-check checklist-checkbox-icon text-fresh"></i>
+                  <div>
+                    <strong style="font-size: 0.85rem; display: block;">Air Vent Clearance</strong>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">Ventilation outlets checked and clear of debris and boxes.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Storage Details logs table -->
+              <div class="card-freshguard">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">Sensor Node Event Log</h4>
+                <div class="fg-table-wrapper">
+                  <table class="fg-table" style="font-size: 0.8rem;">
+                    <thead>
+                      <tr>
+                        <th>Timestamp</th>
+                        <th>Sensor Node</th>
+                        <th>Reading</th>
+                        <th>Compliance</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sensor-event-logs-body">
+                      <!-- Loaded dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="js/mock-data.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", async () => {
+        const user = await Auth.ready();
+        if (!user) return;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const zoneName = urlParams.get('zone') || 'Cold Storage A';
+
+        try {
+          const zones = await API.getStorageZones();
+          const zone = zones.find(z => z.zone_name === zoneName) || zones[0];
+          if (!zone) return;
+
+          document.getElementById("zone-details-title").textContent = zone.zone_name;
+          const compliance = zone.compliance_score;
+          const risk = zone.risk_level;
+          const status = compliance >= 90 ? "Excellent" : compliance >= 75 ? "Good" : "Needs Attention";
+
+          document.getElementById("zone-compliance-val").textContent = `${compliance}%`;
+          document.getElementById("zone-compliance-status").textContent = status;
+          document.getElementById("zone-risk-status").textContent = risk;
+          document.getElementById("tgt-temp").textContent = `${zone.target_temp_min}°C - ${zone.target_temp_max}°C`;
+          document.getElementById("tgt-humidity").textContent = `${zone.target_humidity_min}% - ${zone.target_humidity_max}%`;
+
+          const bar = document.getElementById("zone-compliance-bar");
+          const statusVal = document.getElementById("zone-risk-status");
+          setTimeout(() => {
+            bar.style.width = `${compliance}%`;
+            if (compliance < 70) {
+              bar.className = "progress-bar-fill bg-spoiled";
+              statusVal.className = "metric-detail-value text-spoiled";
+            } else if (compliance < 85) {
+              bar.className = "progress-bar-fill bg-warning";
+              statusVal.className = "metric-detail-value text-warning";
+            } else {
+              bar.className = "progress-bar-fill bg-fresh";
+              statusVal.className = "metric-detail-value text-fresh";
+            }
+          }, 100);
+
+          const tempIcon = document.getElementById("chk-temp-icon");
+          const tempDesc = document.getElementById("chk-temp-desc");
+          const humIcon = document.getElementById("chk-hum-icon");
+          const humDesc = document.getElementById("chk-hum-desc");
+
+          if (zone.temp_status !== "Optimal") {
+            tempIcon.className = `fa-solid ${zone.temp_status === "Critical" ? "fa-circle-xmark text-spoiled" : "fa-circle-exclamation text-warning"} checklist-checkbox-icon`;
+            tempDesc.textContent = `${zone.temp_status.toUpperCase()}: Zone temperature (${zone.current_temp}°C) is outside ${zone.target_temp_min}°C - ${zone.target_temp_max}°C.`;
+          }
+          if (zone.humidity_status !== "Optimal") {
+            humIcon.className = `fa-solid ${zone.humidity_status === "Critical" ? "fa-circle-xmark text-spoiled" : "fa-circle-exclamation text-warning"} checklist-checkbox-icon`;
+            humDesc.textContent = `${zone.humidity_status.toUpperCase()}: Relative humidity (${zone.current_humidity}%) is outside ${zone.target_humidity_min}% - ${zone.target_humidity_max}%.`;
+          }
+
+          const events = [
+            { time: "Latest DB Snapshot", node: "Thermal Sensor", val: `${zone.current_temp}°C`, stat: zone.temp_status },
+            { time: "Latest DB Snapshot", node: "Humidity Sensor", val: `${zone.current_humidity}%`, stat: zone.humidity_status },
+            { time: "Latest DB Snapshot", node: "Airflow & Light", val: `${zone.air_circulation} / ${zone.light_exposure}`, stat: "Optimal" }
+          ];
+
+          document.getElementById("sensor-event-logs-body").innerHTML = events.map(evt => {
+            let statClass = evt.stat === "Warning" ? "warning" : evt.stat === "Critical" ? "spoiled" : "fresh";
+            return `
+              <tr>
+                <td>${escapeHtml(evt.time)}</td>
+                <td style="font-weight:600;">${escapeHtml(evt.node)}</td>
+                <td>${escapeHtml(evt.val)}</td>
+                <td><span class="badge-status ${statClass}">${escapeHtml(evt.stat)}</span></td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          console.error("Failed to load storage zone details:", err);
+        }
+      });
+    </script>
+  </body>
+</html>

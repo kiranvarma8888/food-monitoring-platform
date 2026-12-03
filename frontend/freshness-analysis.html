@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Freshness Analysis - FreshGuard</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Local CSS -->
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+    <link rel="stylesheet" href="css/forms.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+
+    <style>
+      .analysis-panel-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+      }
+      @media (max-width: 992px) {
+        .analysis-panel-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Scanning animation overlay */
+      .scanner-effect-container {
+        position: relative;
+        overflow: hidden;
+      }
+      .scanner-laser {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(to right, transparent, var(--primary), transparent);
+        box-shadow: 0 0 10px var(--primary);
+        z-index: 10;
+        display: none;
+        animation: laserScan 2s linear infinite;
+      }
+      @keyframes laserScan {
+        0% { top: 0%; }
+        50% { top: 100%; }
+        100% { top: 0%; }
+      }
+
+      .spinner-fg {
+        width: 48px;
+        height: 48px;
+        border: 4px solid var(--border-color);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1rem;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Dynamic Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Wrapper -->
+      <div class="main-wrapper">
+        <!-- Dynamic Navbar Header -->
+        <header id="navbar-container"></header>
+
+        <!-- Main Body Content -->
+        <main class="content-body">
+          <div class="analysis-panel-grid">
+            <!-- Left Side: Visual Input Form -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+              <div class="card-freshguard animate-fade-in">
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1.25rem;">AI Scan Settings</h4>
+
+                <form id="analysis-setup-form">
+                  <div class="form-group-fg">
+                    <label for="scan-inventory-select">Target Inventory Batch</label>
+                    <select id="scan-inventory-select" class="input-fg" required>
+                      <option value="__new__">+ Create New Inventory Batch for This Scan</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group-fg">
+                    <label for="scan-category">Food Category</label>
+                    <select id="scan-category" class="input-fg" required>
+                      <option value="" disabled selected>Select category...</option>
+                      <option value="Fruits">Fruits</option>
+                      <option value="Vegetables">Vegetables</option>
+                      <option value="Dairy Products">Dairy Products</option>
+                      <option value="Meat & Poultry">Meat & Poultry</option>
+                      <option value="Seafood">Seafood</option>
+                      <option value="Bakery Products">Bakery Products</option>
+                      <option value="Packaged Foods">Packaged Foods</option>
+                      <option value="Beverages">Beverages</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group-fg">
+                    <label for="scan-food-name">Food Item Name</label>
+                    <input type="text" id="scan-food-name" class="input-fg" placeholder="e.g. Fuji Apple" required />
+                  </div>
+
+                  <div class="form-group-fg">
+                    <label>Upload Food Image</label>
+
+                    <div class="dropzone-fg scanner-effect-container" id="analysis-dropzone">
+                      <input type="file" id="scan-file-input" style="display: none;" accept="image/*">
+                      <div class="scanner-laser" id="analysis-laser-light"></div>
+
+                      <div id="scan-placeholder">
+                        <i class="fa-solid fa-camera dropzone-icon"></i>
+                        <div class="dropzone-text">Click to choose or Drag Image here</div>
+                        <div class="dropzone-subtext">Supports PNG, JPG, WEBP</div>
+                      </div>
+
+                      <div class="dropzone-preview" id="scan-preview-frame">
+                        <img id="scan-preview-img" src="#" alt="Upload Preview">
+                        <button type="button" class="dropzone-remove-btn" id="scan-remove-trigger"><i class="fa-solid fa-xmark"></i></button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn-fg btn-fg-primary" style="width: 100%; height: 44px; font-size: 0.95rem;" id="run-analysis-btn">
+                    <i class="fa-solid fa-microchip"></i> Analyze Freshness
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Right Side: Diagnostics Output -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+              <!-- Scanning Loader overlay state -->
+              <div class="card-freshguard text-center" id="analysis-loader" style="display: none; padding: 5rem 2rem;">
+                <div class="spinner-fg"></div>
+                <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.5rem;">Running Visual AI Neural Scan</h4>
+                <p class="text-muted" style="font-size: 0.85rem;">Decoding visual features, calculating spoilage ratio, surface decay, browning logs, and mold detection algorithms...</p>
+              </div>
+
+              <!-- Static Placeholder State -->
+              <div class="card-freshguard text-center" id="analysis-placeholder-state" style="padding: 6rem 2rem; border-style: dashed; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-robot text-muted" style="font-size: 3rem; margin-bottom: 1.25rem; opacity: 0.6;"></i>
+                <h4 style="font-family: var(--font-heading); font-weight: 600; color: var(--text-main);">Diagnostics Output</h4>
+                <p class="text-muted" style="font-size: 0.85rem; max-width: 320px; margin: 0.5rem auto 0;">Select an inventory batch, upload a food image, and click analyze to run the YOLOv8 + SAM2 + Rotten Detection pipeline.</p>
+              </div>
+
+              <!-- Results Output Card -->
+              <div class="card-freshguard" id="analysis-result-card" style="display: none;">
+                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+                  <h4 style="font-family: var(--font-heading); font-weight: 700; margin: 0;" id="res-food-title">Fuji Apple Diagnostic</h4>
+                  <span class="badge-status fresh" id="res-badge-status">Fresh</span>
+                </div>
+
+                <div class="score-circle-container" style="width: 140px; height: 140px; margin: 0.5rem auto 1.25rem;">
+                  <svg class="score-circle-svg" style="width: 140px; height: 140px;">
+                    <circle class="score-circle-bg" cx="70" cy="70" r="64" style="stroke-width: 10;"></circle>
+                    <circle class="score-circle-bar" id="res-score-circle" cx="70" cy="70" r="64" style="stroke-width: 10; stroke-dasharray: 402.1; stroke-dashoffset: 402.1;"></circle>
+                  </svg>
+                  <div class="score-circle-text">
+                    <span class="score-circle-number" id="res-score-val" style="font-size: 1.75rem;">91%</span>
+                    <span class="score-circle-label" style="font-size: 0.65rem;">Freshness</span>
+                  </div>
+                </div>
+
+                <div class="details-metrics-grid" style="margin-bottom: 1.5rem; margin-top: 0;">
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">AI Confidence</span>
+                    <div class="metric-detail-value" id="res-confidence">94%</div>
+                  </div>
+                  <div class="metric-detail-item">
+                    <span class="metric-detail-label">Spoilage Prob.</span>
+                    <div class="metric-detail-value text-fresh" id="res-spoilage">4%</div>
+                  </div>
+                </div>
+
+                <h5 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.75rem;">Visual Feature Verification</h5>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem;">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="color: var(--text-muted);">User Input Item</span>
+                    <strong id="res-user-food">Guava</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="color: var(--text-muted);">ML Predicted Category</span>
+                    <strong id="res-ml-category">Apple</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="color: var(--text-muted);">Rotten Regions Detected</span>
+                    <strong id="res-rotten-regions">0</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="color: var(--text-muted);">Rotten Area Percentage</span>
+                    <strong id="res-rotten-area">0%</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="color: var(--text-muted);">Color Condition</span>
+                    <strong id="res-color">Excellent</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="color: var(--text-muted);">Texture Condition</span>
+                    <strong id="res-texture">Good</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dashed var(--border-color);">
+                    <span style="color: var(--text-muted);">Surface Condition</span>
+                    <strong id="res-surface">Excellent</strong>
+                  </div>
+                </div>
+
+                <div id="res-mask-container" style="display: none; margin-bottom: 1.5rem; text-align: center;">
+                  <h6 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 0.5rem;">Rotten Area Detection Mask</h6>
+                  <img id="res-mask-img" src="#" alt="Rotten Detection Mask" style="max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid var(--border-color);" />
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                  <button class="btn-fg btn-fg-primary" id="res-action-save" style="flex: 1;">
+                    <i class="fa-solid fa-box-open"></i> Open Batch Details
+                  </button>
+                  <button class="btn-fg btn-fg-secondary" id="res-action-view" style="flex: 1;">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i> View Deep-Dive
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Prediction History Table -->
+          <div class="card-freshguard fg-table-card" style="margin-top: 2rem;">
+            <h4 style="font-family: var(--font-heading); font-weight: 700; margin-bottom: 1rem;">My Prediction History</h4>
+            <div class="fg-table-wrapper">
+              <table class="fg-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Inventory Item</th>
+                    <th>ML Category</th>
+                    <th>Status</th>
+                    <th>Confidence</th>
+                    <th>Rotten Spots</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="prediction-history-body">
+                  <tr><td colspan="7" style="text-align:center; padding: 1.5rem; color: var(--text-muted);">Loading prediction history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="js/mock-data.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/main.js"></script>
+    <!-- Page Specific Script -->
+    <script src="js/freshness.js"></script>
+  </body>
+</html>

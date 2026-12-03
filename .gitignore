@@ -1,7 +1,51 @@
-﻿*.zip
+# Environment variables and secrets
+.env
+*.env
+*.env.local
+
+# Databases
+*.sqlite
+*.sqlite3
+food_freshness_db.sqlite
+
+# Python bytecode & environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# Temporary uploads and outputs
+uploads/*
+!uploads/.gitkeep
+ml_model/outputs/*
+!ml_model/outputs/.gitkeep
+ml_model/debug_*.png
+ml_model/debug_*.jpg
+
+# Editor & build files
+*.zip
 *.exe
 bin/
 obj/
 .vs/
+.vscode/
 .idea/
 node_modules/
+dist/
+build/
+# Large model checkpoints & local ultralytics cache
+sam2.1_s.pt
+ml_model/weights/sam2.1_hiera_small.pt
+backend/models/*.pt
+ml_model/.ultralytics/
+Ultralytics/
+
+# Local scratch scripts
+scratch/
+# Local trained model weights
+backend/models/best.pt
+
+# Temporary development scripts
+scratch/

@@ -1,18 +1,25 @@
+import sys
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import cv2
 import numpy as np
 
 from ml_model.segmentation.sam_segment import FruitSegmenter
 from ml_model.rotten_detection.rotten_detector import RottenSpotDetector
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+IMAGE_PATH = BASE_DIR / "test_samples" / "images_apple.jpg"
+if not IMAGE_PATH.exists():
+    IMAGE_PATH = PROJECT_ROOT / "fresh" / "Image Analysis & Freshness" / "AI_Prediction_Result.jpg"
 
-IMAGE_PATH = r"C:\Users\gvski\Downloads\images_apple.jpg"
-
-OUTPUT_PATH = r"ml_model\debug_full_rotten_result.jpg"
-SEGMENTED_PATH = r"ml_model\debug_segmented_fruit.jpg"
-MASK_PATH = r"ml_model\debug_sam_mask.png"
+OUTPUT_PATH = BASE_DIR / "debug_full_rotten_result.jpg"
+SEGMENTED_PATH = BASE_DIR / "debug_segmented_fruit.jpg"
+MASK_PATH = BASE_DIR / "debug_sam_mask.png"
 
 BBOX = [197.47, 81.225, 494.45, 368.51]
-
 
 print("Loading SAM2...")
 segmenter = FruitSegmenter()
@@ -21,9 +28,8 @@ print("Loading rotten detector...")
 detector = RottenSpotDetector()
 
 print("Segmenting fruit...")
-
 image_rgb, fruit_mask = segmenter.segment(
-    IMAGE_PATH,
+    str(IMAGE_PATH),
     BBOX
 )
 
@@ -40,7 +46,7 @@ mask = (
 
 # Save mask
 cv2.imwrite(
-    MASK_PATH,
+    str(MASK_PATH),
     mask
 )
 
@@ -53,7 +59,7 @@ segmented_fruit = cv2.bitwise_and(
 
 # Save segmented fruit
 cv2.imwrite(
-    SEGMENTED_PATH,
+    str(SEGMENTED_PATH),
     segmented_fruit
 )
 
@@ -61,7 +67,6 @@ print("Saved segmented fruit:")
 print(SEGMENTED_PATH)
 
 print("Detecting rotten regions...")
-
 (
     annotated,
     rotten_mask,
@@ -72,12 +77,12 @@ print("Detecting rotten regions...")
 )
 
 cv2.imwrite(
-    OUTPUT_PATH,
+    str(OUTPUT_PATH),
     annotated
 )
 
 cv2.imwrite(
-    "ml_model/debug_rotten_mask.png",
+    str(BASE_DIR / "debug_rotten_mask.png"),
     rotten_mask
 )
 
@@ -85,13 +90,7 @@ print()
 print("================================")
 print("RESULT")
 print("================================")
-print(
-    f"Rotten Percentage : {rotten_percentage:.2f}%"
-)
-print(
-    f"Rotten Regions    : {rotten_regions}"
-)
-print(
-    f"Output Image      : {OUTPUT_PATH}"
-)
+print(f"Rotten Percentage : {rotten_percentage:.2f}%")
+print(f"Rotten Regions    : {rotten_regions}")
+print(f"Output Image      : {OUTPUT_PATH}")
 print("================================")
